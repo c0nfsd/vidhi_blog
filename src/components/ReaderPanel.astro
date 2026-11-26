@@ -1,0 +1,113 @@
+---
+import { PAPERS, BACKDROPS } from '../lib/options';
+
+const fonts = [
+  { value: 'garamond', label: 'Garamond', css: "'EB Garamond', 'Noto Serif Devanagari'" },
+  { value: 'cormorant', label: 'Cormorant', css: "'Cormorant Garamond', 'Tiro Devanagari Hindi'" },
+  { value: 'spectral', label: 'Spectral', css: "'Spectral', 'Noto Serif Devanagari'" },
+  { value: 'literata', label: 'Literata', css: "'Literata', 'Tiro Devanagari Hindi'" },
+  { value: 'sans', label: 'Modern sans', css: "'Jost', 'Mukta'" },
+  { value: 'typewriter', label: 'Typewriter', css: "'Courier Prime', 'Martel'" },
+];
+
+const sliders = [
+  { key: 'size', label: 'Text size', min: 15, max: 28, step: 1, unit: 'px' },
+  { key: 'leading', label: 'Line height', min: 1.35, max: 2.2, step: 0.05, unit: '' },
+  { key: 'width', label: 'Column width', min: 26, max: 50, step: 1, unit: 'rem' },
+  { key: 'hindi', label: 'हिन्दी size', min: 95, max: 130, step: 1, unit: '%' },
+];
+---
+
+<aside id="reader-panel" class="panel" aria-label="Reading settings" hidden>
+  <div class="panel-head">
+    <p class="caps">Reading settings</p>
+    <button type="button" class="panel-close" data-close-panel aria-label="Close settings">×</button>
+  </div>
+
+  <div class="panel-body">
+    <section>
+      <h3 class="caps">Backdrop</h3>
+      <div class="swatches" role="radiogroup" aria-label="Backdrop">
+        {
+          BACKDROPS.map((b) => (
+            <button type="button" role="radio" class="swatch" data-set="backdrop" data-value={b.value} aria-checked="false">
+              <span class={`swatch-art bd-${b.value}`} />
+              <span class="swatch-label">{b.label}</span>
+            </button>
+          ))
+        }
+      </div>
+      <label class="slider">
+        <span>Blur</span>
+        <input type="range" min="0" max="24" step="1" data-range="blur" />
+        <output data-out="blur"></output>
+      </label>
+      <label class="slider">
+        <span>Dim</span>
+        <input type="range" min="0" max="80" step="1" data-range="dim" />
+        <output data-out="dim"></output>
+      </label>
+    </section>
+
+    <section>
+      <h3 class="caps">Paper</h3>
+      <div class="swatches papers" role="radiogroup" aria-label="Paper">
+        {
+          PAPERS.map((p) => (
+            <button type="button" role="radio" class="swatch" data-set="paper" data-value={p.value} aria-checked="false">
+              <span class={`swatch-art paper-${p.value}`}>Aa</span>
+              <span class="swatch-label">{p.label}</span>
+            </button>
+          ))
+        }
+      </div>
+      <label class="slider">
+        <span>Frost</span>
+        <input type="range" min="55" max="100" step="1" data-range="frost" />
+        <output data-out="frost"></output>
+      </label>
+    </section>
+
+    <section>
+      <h3 class="caps">Typeface</h3>
+      <div class="fonts" role="radiogroup" aria-label="Typeface">
+        {
+          fonts.map((f) => (
+            <button type="button" role="radio" class="font-opt" data-set="font" data-value={f.value} aria-checked="false" style={`font-family:${f.css}, serif`}>
+              <span>{f.label}</span>
+              <span class="font-sample" lang="hi">
+                Aa अ
+              </span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <section>
+      <h3 class="caps">Text</h3>
+      {
+        sliders.map((s) => (
+          <label class="slider">
+            <span>{s.label}</span>
+            <input type="range" min={s.min} max={s.max} step={s.step} data-range={s.key} data-unit={s.unit} />
+            <output data-out={s.key} />
+          </label>
+        ))
+      }
+    </section>
+
+    <section>
+      <h3 class="caps">Comfort</h3>
+      <label class="toggle"><input type="checkbox" data-toggle="focus" /><span>Focus mode <small>dims all but the paragraph you're reading</small></span></label>
+      <label class="toggle"><input type="checkbox" data-toggle="calm" /><span>Reduce motion</span></label>
+      <label class="toggle"><input type="checkbox" data-toggle="meta" /><span>Show reading time &amp; progress</span></label>
+    </section>
+  </div>
+
+  <div class="panel-foot">
+    <button type="button" class="ghost-btn" data-share>Share my setup</button>
+    <button type="button" class="ghost-btn" data-reset>Reset</button>
+  </div>
+</aside>
+<div class="panel-scrim" data-close-panel hidden></div>

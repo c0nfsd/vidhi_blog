@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" ghost="404">
+  <section class="missing">
+    <p class="caps">Folio missing</p>
+    <h1>This page seems to have been torn out.</h1>
+    <p>Return to the <a href="/">Contents</a>, or browse the <a href="/shelf/">Shelf</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .missing {
+    width: min(34rem, calc(100% - 2 * var(--gutter)));
+    margin: 18vh auto;
+    text-align: center;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 2.2rem;
+    line-height: 1.2;
+  }
+</style>

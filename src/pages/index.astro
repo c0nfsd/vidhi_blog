@@ -1,0 +1,53 @@
+---
+/* Home: the book on its stage. */
+import Base from '../layouts/Base.astro';
+import Book from '../components/Book.astro';
+import { getBook, getSettings } from '../lib/book';
+import '../styles/book.css';
+
+const settings = await getSettings();
+const { chapters, pages } = await getBook();
+const newest = chapters.at(-1);
+---
+
+<Base>
+  <section class="stage" aria-label={`${settings.title}, a book of ${chapters.length} chapters`} data-stage>
+    <a class="visually-hidden skip-book" href="/shelf/">Skip the book: list of all chapters</a>
+
+    <div class="book-area">
+      <button class="turn-btn prev" type="button" data-prev aria-label="Previous page">
+        <svg viewBox="0 0 24 48" aria-hidden="true"><path d="M18 4L6 24l12 20" /></svg>
+      </button>
+
+      <div
+        class="book-wrap is-loading"
+        data-book-wrap
+        data-total={pages.length}
+        data-newest={newest ? newest.page : 0}
+        data-chapters={JSON.stringify(Object.fromEntries(chapters.map((c) => [c.slug, c.page])))}
+      >
+        <div class="edges" aria-hidden="true"><span class="edge left"></span><span class="edge right"></span></div>
+        <Book />
+        <button class="book-ribbon" type="button" data-book-ribbon title="Where you left off" aria-label="Go to where you left off">
+          <svg viewBox="0 0 20 90" aria-hidden="true"><path d="M0 0h20v90l-10-9-10 9z" /></svg>
+        </button>
+      </div>
+
+      <button class="turn-btn next" type="button" data-next aria-label="Next page">
+        <svg viewBox="0 0 24 48" aria-hidden="true"><path d="M6 4l12 20L6 44" /></svg>
+      </button>
+    </div>
+
+    <p class="caption caps" aria-live="polite" data-book-caption>{settings.title}</p>
+    <p class="hint" data-hint>
+      <span class="hint-fine">Turn pages with ← → or drag a corner · click a chapter to read it</span>
+      <span class="hint-touch">Swipe to turn pages · tap a chapter to read it</span>
+    </p>
+
+    <a class="chevron" href="/shelf/" aria-label="Browse every chapter on the Shelf">
+      <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M4 4l16 12L36 4" /></svg>
+    </a>
+  </section>
+</Base>
+
+<script src="../scripts/book.ts"></script>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="29" fill="#a3262a"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#f6f1e6" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <text x="32" y="43" text-anchor="middle" font-family="Georgia, 'Tiro Devanagari Hindi', serif" font-size="30" fill="#f6f1e6">वि</text>
+</svg>

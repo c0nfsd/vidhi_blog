@@ -1,0 +1,249 @@
+---
+/*
+ * The book: every page as real HTML. page-flip (StPageFlip) turns these into a flippable book;
+ * without JavaScript they stay a readable stack of pages.
+ */
+import { getBook, getSettings, formatDate, type BookPage } from '../lib/book';
+import { partLabel } from '../lib/options';
+
+const settings = await getSettings();
+const { pages, chapters } = await getBook();
+const isHi = (s: string) => /\p{Script=Devanagari}/u.test(s);
+const years = chapters.length
+  ? `${chapters[0].post.data.date.getFullYear()} – ${chapters.at(-1)!.post.data.date.getFullYear()}`
+  : '';
+const prefaceParas = settings.preface.split(/\n\s*\n/).filter(Boolean);
+
+/** Caption shown under the book for each page (the "matthewyu" caption line). */
+function caption(p: BookPage): string {
+  switch (p.kind) {
+    case 'cover':
+      return settings.title;
+    case 'title':
+    case 'endpaper':
+      return settings.subtitle;
+    case 'dedication':
+    case 'preface':
+      return 'Dedication · Preface';
+    case 'contents':
+    case 'blank':
+      return 'Contents';
+    case 'chapter-left':
+    case 'chapter-right':
+      return `Ch. ${p.chapter.number} · ${p.chapter.post.data.title} · ${p.chapter.post.data.date.getFullYear()}`;
+    case 'colophon':
+      return 'Colophon';
+    case 'back':
+      return settings.title;
+  }
+}
+const hard = (p: BookPage) => p.kind === 'cover' || p.kind === 'back';
+---
+
+<div class="book" data-book data-pages={pages.length}>
+  {
+    pages.map((p, i) => (
+      <div
+        class={`page pg-${p.kind}`}
+        data-density={hard(p) ? 'hard' : 'soft'}
+        data-index={i}
+        data-caption={caption(p)}
+        data-chapter={'chapter' in p ? p.chapter.slug : undefined}
+        data-href={'chapter' in p ? `/read/${p.chapter.slug}/` : p.kind === 'preface' ? '/preface/' : undefined}
+      >
+        <div class="pg">
+          {p.kind === 'cover' && (
+            <div class="cover-face">
+              <div class="gilt">
+                <p class="cover-kicker">Collected Writings</p>
+                <h2 class="cover-title">{settings.title}</h2>
+                <p class="cover-sub">of a {settings.author}</p>
+                <div class="cover-seal" aria-hidden="true">
+                  <span lang="hi">वि</span>
+                </div>
+                <p class="cover-years">{years}</p>
+              </div>
+            </div>
+          )}
+
+          {p.kind === 'endpaper' && <div class="marbled" aria-hidden="true" />}
+
+          {p.kind === 'title' && (
+            <div class="title-page">
+              <p class="caps">Collected Writings</p>
+              <h2>{settings.title}</h2>
+              <p class="title-sub">{settings.subtitle}</p>
+              <img class="title-seal" src="/favicon.svg" alt="" width="64" height="64" />
+              <p class="caps title-author">{settings.author}</p>
+              <p class="caps title-years">{years}</p>
+            </div>
+          )}
+
+          {p.kind === 'dedication' && (
+            <div class="dedication-page">
+              <p class="ornament" aria-hidden="true">
+                ❦
+              </p>
+              <p class="dedication">{settings.dedication}</p>
+              <span class="folio">{i}</span>
+            </div>
+          )}
+
+          {p.kind === 'preface' && (
+            <div class="preface-page">
+              <h2>Preface</h2>
+              <div class="preface-text">
+                {prefaceParas.map((para) => (
+                  <p>{para}</p>
+                ))}
+              </div>
+              <a class="caps read-on" href="/preface/">
+                Continue reading →
+              </a>
+              <span class="folio">{i}</span>
+            </div>
+          )}
+
+          {p.kind === 'contents' && (
+            <div class="contents">
+              {p.first && <h2>Contents</h2>}
+              <ol>
+                {p.entries.map((e) =>
+                  e.kind === 'part' ? (
+                    <li class="c-part">
+                      <span class="caps">Part {e.numeral}</span>
+                      <span class="c-part-name" lang={isHi(e.label) ? 'hi' : undefined}>
+                        {e.label}
+                      </span>
+                    </li>
+                  ) : e.kind === 'front' ? (
+                    <li class="c-row">
+                      <button type="button" class="c-link" data-goto={e.page}>
+                        <span class="c-num" />
+                        <span class="c-title">{e.label}</span>
+                        <span class="c-leader" aria-hidden="true" />
+                        <span class="c-pg">{e.page}</span>
+                      </button>
+                    </li>
+                  ) : (
+                    <li class="c-row">
+                      <button type="button" class="c-link" data-goto={e.chapter.page}>
+                        <span class="c-num">{e.chapter.number}</span>
+                        <span class="c-title" lang={isHi(e.chapter.post.data.title) ? 'hi' : undefined}>
+                          {e.chapter.post.data.title}
+                        </span>
+                        <span class="c-leader" aria-hidden="true" />
+                        <span class="c-pg">{e.chapter.page}</span>
+                      </button>
+                    </li>
+                  ),
+                )}
+              </ol>
+              <span class="folio">{i}</span>
+            </div>
+          )}
+
+          {p.kind === 'blank' && <span class="folio">{i}</span>}
+
+          {p.kind === 'chapter-left' &&
+            (() => {
+              const c = p.chapter;
+              const d = c.post.data;
+              const part = partLabel(d.part);
+              return (
+                <div class="ch-left">
+                  {c.isNew && <span class="new-tab caps">New</span>}
+                  <p class="caps ch-part">
+                    Part {part?.numeral} · <span lang={isHi(part?.label ?? '') ? 'hi' : undefined}>{part?.label}</span>
+                  </p>
+                  <p class="caps ch-label">Chapter</p>
+                  <p class="ch-num">{c.number}</p>
+                  <div class="ch-rule" aria-hidden="true">
+                    <span />
+                  </div>
+                  <h2 class="ch-title" lang={isHi(d.title) ? 'hi' : undefined}>
+                    <a href={`/read/${c.slug}/`}>{d.title}</a>
+                  </h2>
+                  <p class="caps ch-date">{formatDate(d.date)}</p>
+                  {(d.epigraph || c.firstLine) && (
+                    <p class="ch-epigraph" lang={isHi(d.epigraph || c.firstLine) ? 'hi' : undefined}>
+                      {d.epigraph || c.firstLine}
+                    </p>
+                  )}
+                  {d.tags.length > 0 && (
+                    <ul class="ch-tags" aria-label="Subjects">
+                      {d.tags.slice(0, 4).map((t) => (
+                        <li lang={isHi(t) ? 'hi' : undefined}>{t}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <span class="folio">{i}</span>
+                </div>
+              );
+            })()}
+
+          {p.kind === 'chapter-right' &&
+            (() => {
+              const c = p.chapter;
+              const d = c.post.data;
+              const hasText = c.excerpt.some(Boolean);
+              return (
+                <div class={`ch-right is-${d.type}`} lang={d.lang === 'hi' ? 'hi' : undefined}>
+                  {c.image && (
+                    <img class="ch-image" src={c.image} alt="" loading="lazy" decoding="async" />
+                  )}
+                  {hasText && (
+                    <div class="ch-excerpt">
+                      {d.type === 'poem' ? (
+                        <p>
+                          {c.excerpt.map((l) => (l ? <span class="ln">{l}</span> : <span class="gap" />))}
+                        </p>
+                      ) : (
+                        c.excerpt.map((l) => <p>{l}</p>)
+                      )}
+                    </div>
+                  )}
+                  <a class="read-on caps" href={`/read/${c.slug}/`}>
+                    Read · {c.readingMinutes} min →
+                  </a>
+                  <span class="folio">{i}</span>
+                </div>
+              );
+            })()}
+
+          {p.kind === 'colophon' && (
+            <div class="colophon">
+              <img src="/favicon.svg" alt="" width="40" height="40" />
+              <p class="caps">Colophon</p>
+              <p>
+                Set in EB Garamond &amp; Cormorant, with Noto Serif Devanagari and Tiro Devanagari Hindi for the
+                verses in हिन्दी.
+              </p>
+              <p>
+                {chapters.length} chapters, {years}. This book grows: every new piece is bound in as a new chapter.
+              </p>
+              <p>
+                <a href="/shelf/">The Shelf</a> · <a href="/bookmarks/">Bookmarks</a> · <a href="/feed.xml">RSS</a>
+              </p>
+              <span class="folio">{i}</span>
+            </div>
+          )}
+
+          {p.kind === 'back' && (
+            <div class="cover-face back-face">
+              <div class="gilt">
+                <p class="back-blurb">
+                  Essays, verses and letters on choice, self and society, in English and <span lang="hi">हिन्दी</span>.
+                </p>
+                <div class="cover-seal small" aria-hidden="true">
+                  <span lang="hi">वि</span>
+                </div>
+                <p class="cover-years">{settings.author}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    ))
+  }
+</div>

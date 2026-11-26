@@ -1,0 +1,207 @@
+{
+  "source": "https://wanderingheurist.blogspot.com/feeds/posts/default?alt=json&max-results=500",
+  "feedTotal": 25,
+  "migrated": [
+    {
+      "slug": "a-grown-mans-heart",
+      "title": "A Grown Man's Heart",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 98,
+      "markdownWords": 98
+    },
+    {
+      "slug": "civilisation-have-tos-and-want-tos",
+      "title": "Civilisation: A Curious Peek into the Contradictory Existence between ‘HAVE TOs’ and ‘WANT TOs’",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 1299,
+      "markdownWords": 1299
+    },
+    {
+      "slug": "life-in-a-nutshell",
+      "title": "Life in a Nutshell",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 286,
+      "markdownWords": 286
+    },
+    {
+      "slug": "see-you-tomorrow",
+      "title": "SEE YOU TOMORROW",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 159,
+      "markdownWords": 159
+    },
+    {
+      "slug": "a-strange-smile",
+      "title": "A STRANGE SMILE",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 226,
+      "markdownWords": 226
+    },
+    {
+      "slug": "the-myth-of-choice",
+      "title": "The Myth of Choice",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 670,
+      "markdownWords": 670
+    },
+    {
+      "slug": "the-legend-of-iksha",
+      "title": "The Legend of Iksha",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 960,
+      "markdownWords": 960
+    },
+    {
+      "slug": "a-land-not-to-be-forgotten",
+      "title": "A Land not to be Forgotten: What does the Future Hold?",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 332,
+      "markdownWords": 332
+    },
+    {
+      "slug": "first-time-far",
+      "title": "First Time Far",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 128,
+      "markdownWords": 128
+    },
+    {
+      "slug": "a-love-letter",
+      "title": "A Love Letter",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 597,
+      "markdownWords": 597
+    },
+    {
+      "slug": "man-kalam-aur-soch",
+      "title": "मन, कलम और सोच",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 221,
+      "markdownWords": 222
+    },
+    {
+      "slug": "omniscient-observers-observation",
+      "title": "Omniscient Observer's Observation",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 588,
+      "markdownWords": 588
+    },
+    {
+      "slug": "love-and-its-forms",
+      "title": "Love and it's forms",
+      "lang": "en",
+      "images": 1,
+      "sourceWords": 0,
+      "markdownWords": 0
+    },
+    {
+      "slug": "kuch-baatein-shravan-nahin-karte",
+      "title": "कुछ बातें श्रवण नहीं करते।",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 229,
+      "markdownWords": 230
+    },
+    {
+      "slug": "prarthana",
+      "title": "प्रार्थना",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 224,
+      "markdownWords": 225
+    },
+    {
+      "slug": "prakriti-ki-vedna",
+      "title": "प्रकृति की वेदना",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 367,
+      "markdownWords": 367
+    },
+    {
+      "slug": "vo-priya-hai",
+      "title": "वो प्रिया है!",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 662,
+      "markdownWords": 663
+    },
+    {
+      "slug": "sva-khada-tirahe-par",
+      "title": "स्व खड़ा तिराहे पर",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 1061,
+      "markdownWords": 1061
+    },
+    {
+      "slug": "prakriya",
+      "title": "प्रक्रिया",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 226,
+      "markdownWords": 227
+    },
+    {
+      "slug": "hai-prashn-tumse-he-yuva",
+      "title": "है प्रश्न तुमसे, हे युवा।",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 165,
+      "markdownWords": 165
+    },
+    {
+      "slug": "ek-drishtikon",
+      "title": "एक दृष्टिकोण : भूत - वर्त्तमान मानसिकता, सैद्धांतिकता, व्यवहारिकता",
+      "lang": "hi",
+      "images": 0,
+      "sourceWords": 2096,
+      "markdownWords": 2096
+    },
+    {
+      "slug": "an-outlook-feminism",
+      "title": "AN OUTLOOK:FEMINISM, ALIENATION OF INDIGENOUS FAITH, STIGMATISATION OF INTRINSIC VALUE SYSTEM AND THE NEED FOR TRANSMUTATION",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 2181,
+      "markdownWords": 2181
+    },
+    {
+      "slug": "evolution-of-indigenous-culture",
+      "title": "Evolution of Indigenous culture in refference to time must replace Eurocentric Modernity",
+      "lang": "en",
+      "images": 1,
+      "sourceWords": 0,
+      "markdownWords": 0
+    },
+    {
+      "slug": "an-unreasonable-demand",
+      "title": "An Unreasonable Demand",
+      "lang": "en",
+      "images": 1,
+      "sourceWords": 0,
+      "markdownWords": 0
+    },
+    {
+      "slug": "an-interrogative-analysis",
+      "title": "An Interrogative Analysis",
+      "lang": "en",
+      "images": 0,
+      "sourceWords": 359,
+      "markdownWords": 359
+    }
+  ],
+  "skipped": []
+}
