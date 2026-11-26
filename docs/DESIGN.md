@@ -2,7 +2,7 @@
 
 *A living blog shaped like a book: you flip through it, open a chapter, and read it in a calm, personalised reading room.*
 
-Status: phases 1–2 built (migration, Reading Room, Writing Desk, the Book) · Last updated: 27 Nov 2026
+Status: phases 1–2 built (migration, Reading Room, Writing Desk, the Book) · Bookmarks and the ribbon were dropped on 27 Nov 2026 · Last updated: 27 Nov 2026
 
 ---
 

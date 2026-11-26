@@ -15,10 +15,8 @@ const slotR = book.querySelector<HTMLElement>('[data-slot="right"]')!;
 const captionEl = document.querySelector<HTMLElement>('[data-book-caption]')!;
 const prevBtn = document.querySelector<HTMLButtonElement>('[data-prev]')!;
 const nextBtn = document.querySelector<HTMLButtonElement>('[data-next]')!;
-const ribbon = document.querySelector<HTMLButtonElement>('[data-ribbon]')!;
 const pages = [...document.querySelectorAll<HTMLElement>('[data-source] .page')];
 const total = pages.length;
-const chapterPages: Record<string, number> = JSON.parse(book.dataset.chapters || '{}');
 const newestPage = Number(book.dataset.newest) || 0;
 const contentsPage = pages.findIndex((p) => p.classList.contains('pg-contents'));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,14 +27,6 @@ function session(k: string, v?: string | null): string | null {
     if (v === undefined) return sessionStorage.getItem(k);
     if (v === null) sessionStorage.removeItem(k);
     else sessionStorage.setItem(k, v);
-  } catch {}
-  return null;
-}
-
-function lastReadPage(): number | null {
-  try {
-    const last = JSON.parse(localStorage.getItem('vidhi:last') || 'null');
-    if (last && chapterPages[last.slug] != null) return chapterPages[last.slug];
   } catch {}
   return null;
 }
@@ -262,13 +252,6 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'End') jumpToPage(total - 1);
 });
 
-ribbon.addEventListener('click', (e) => {
-  e.stopPropagation();
-  jumpToPage(lastReadPage() ?? newestPage);
-  ribbon.classList.remove('swing');
-  void ribbon.offsetWidth;
-  ribbon.classList.add('swing');
-});
 
 // The header's "contents" opens the book at its contents.
 document.querySelector<HTMLAnchorElement>('.site-header a[href="/contents/"]')?.addEventListener('click', (e) => {
@@ -301,7 +284,6 @@ book.addEventListener('click', (e) => {
     return;
   }
   const target = e.target as HTMLElement;
-  if (target.closest('[data-ribbon]')) return;
   const goto = target.closest<HTMLElement>('[data-goto]');
   if (goto) {
     e.preventDefault();
@@ -373,7 +355,7 @@ async function start() {
   const returnPage = session('vidhi:returnPage');
   session('vidhi:returnPage', null);
   const direct = returnPage != null ? Number(returnPage) : parseHash();
-  const target = viewOfPage(lastReadPage() ?? newestPage);
+  const target = viewOfPage(newestPage); // always open on the newest chapter
 
   if (direct != null) {
     render(viewOfPage(direct));
@@ -396,7 +378,6 @@ async function start() {
   await sleep(380);
   await run(() => riffle(target, { intro: true }));
   book.classList.remove('is-intro');
-  ribbon.classList.add('swing');
 }
 
 void start();

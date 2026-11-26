@@ -26,6 +26,7 @@ const site = defineCollection({
     title: z.string(),
     subtitle: z.string().optional().default(''),
     author: z.string().optional().default(''),
+    penName: z.string().optional().default(''),
     citationPrefix: z.string().optional().default('WH'),
     dedication: z.string().optional().default(''),
     preface: z.string().optional().default(''),

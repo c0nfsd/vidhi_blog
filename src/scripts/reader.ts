@@ -1,4 +1,4 @@
-/* Reading Room behaviour: settings panel, red-tape ruler, focus mode, ribbon, citation. */
+/* Reading Room behaviour: settings panel, red-tape ruler, focus mode, citation. */
 
 type Settings = Record<string, string | number | boolean>;
 interface VidhiReader {
@@ -17,27 +17,8 @@ declare global {
 
 const R = window.VidhiReader;
 const room = document.getElementById('room')!;
-const slug = room.dataset.slug!;
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
-
-const store = {
-  get<T>(key: string, fallback: T): T {
-    try {
-      const v = localStorage.getItem(key);
-      return v ? (JSON.parse(v) as T) : fallback;
-    } catch {
-      return fallback;
-    }
-  },
-  set(key: string, value: unknown) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      /* private mode: fine */
-    }
-  },
-};
 
 /* ---------------- toast ---------------- */
 const toastEl = $('.toast')!;
@@ -195,7 +176,6 @@ function onScroll() {
     anchors.forEach((el, i) => tickBtns[i]?.classList.toggle('read', el.getBoundingClientRect().top < mid));
     room.classList.toggle('scrolled', window.scrollY > 80);
     updateFocus();
-    saveLastRead(p);
   });
 }
 window.addEventListener('scroll', onScroll, { passive: true });
@@ -220,32 +200,6 @@ function updateFocus() {
   }
   blocks.forEach((b) => b.classList.toggle('in-focus', b === best));
 }
-
-/* ---------------- last read position (for the book's ribbon in phase 2) ---------------- */
-let lastSaved = 0;
-function saveLastRead(p: number) {
-  const now = Date.now();
-  if (now - lastSaved < 1500) return;
-  lastSaved = now;
-  store.set('vidhi:last', { slug, progress: Math.round(p * 100) / 100, at: now });
-}
-
-/* ---------------- bookmark ribbon ---------------- */
-const ribbon = $<HTMLButtonElement>('[data-ribbon]')!;
-const getMarks = () => store.get<string[]>('vidhi:bookmarks', []);
-function syncRibbon() {
-  const on = getMarks().includes(slug);
-  ribbon.setAttribute('aria-pressed', String(on));
-  ribbon.title = on ? 'Remove bookmark' : 'Bookmark this chapter';
-}
-ribbon.addEventListener('click', () => {
-  const marks = getMarks();
-  const on = marks.includes(slug);
-  store.set('vidhi:bookmarks', on ? marks.filter((s) => s !== slug) : [slug, ...marks]);
-  syncRibbon();
-  toast(on ? 'Bookmark removed' : 'Bookmarked — find it under Bookmarks');
-});
-syncRibbon();
 
 /* ---------------- citation ---------------- */
 const cite = $<HTMLButtonElement>('[data-cite]');

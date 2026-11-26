@@ -77,6 +77,7 @@ export default config({
         title: fields.text({ label: 'Book title' }),
         subtitle: fields.text({ label: 'Subtitle' }),
         author: fields.text({ label: 'Author (as shown)' }),
+        penName: fields.text({ label: 'Pen name', description: 'Shown large and blurred behind the book on the home page.' }),
         citationPrefix: fields.text({ label: 'Citation prefix', description: 'e.g. WH → “WH (2024) Ch. 6”' }),
         dedication: fields.text({ label: 'Dedication', multiline: true }),
         preface: fields.text({ label: 'Preface (About)', multiline: true }),

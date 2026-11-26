@@ -28,7 +28,7 @@ function caption(p: BookPage): string {
       return `${p.chapter.post.data.title}`;
     case 'colophon':
     case 'end':
-      return 'Colophon';
+      return `Chapter ${chapters.length + 1} · Yet to be written`;
   }
 }
 ---
@@ -173,28 +173,32 @@ function caption(p: BookPage): string {
             })()}
 
           {p.kind === 'colophon' && (
-            <div class="colophon">
-              <span class="seal small" aria-hidden="true">
-                <span lang="hi">वि</span>
-              </span>
-              <p class="kick">Colophon</p>
-              <p>
-                Set in EB Garamond and Cormorant, with Noto Serif Devanagari and Tiro Devanagari Hindi for the verses in{' '}
-                <span lang="hi">हिन्दी</span>.
+            <div class="next-chapter">
+              <p class="ch-num pencil">
+                <span class="kick">Chapter</span>
+                {chapters.length + 1}
               </p>
-              <p>
-                {chapters.length} chapters, {years}. The book grows: each new piece is bound in as the next chapter.
-              </p>
+              <div class="ruled" aria-hidden="true">
+                <span class="caret" />
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+              <p class="pencil-note">the ink is still wet</p>
             </div>
           )}
 
           {p.kind === 'end' && (
             <div class="end-page">
               <p class="end-mark">fin.</p>
+              <p class="for-now">— for now</p>
               <p class="links">
+                <button type="button" class="link-btn" data-goto={pages.findIndex((x) => x.kind === 'contents')}>
+                  contents
+                </button>
                 <a href="/shelf/">the shelf</a>
-                <a href="/bookmarks/">bookmarks</a>
-                <a href="/feed.xml">rss</a>
+                <a href="/preface/">preface</a>
               </p>
             </div>
           )}

@@ -13,7 +13,7 @@ const newest = chapters.at(-1);
 <Base ghost={false}>
   <section class="hero" aria-label={`${settings.title}, a book of ${chapters.length} chapters`} data-stage>
     <p class="hero-kicker">Essays / Verses / Letters / In English &amp; <span lang="hi">हिन्दी</span></p>
-    <h1 class="hero-name" aria-hidden="true">{settings.title}</h1>
+    <h1 class="hero-name" aria-hidden="true">{settings.penName || settings.title}</h1>
     <a class="visually-hidden" href="/shelf/">Skip the book: list of all chapters</a>
 
     <div class="sb-wrap">
@@ -28,15 +28,11 @@ const newest = chapters.at(-1);
           data-book
           data-total={pages.length}
           data-newest={newest ? newest.pageIndex : 0}
-          data-chapters={JSON.stringify(Object.fromEntries(chapters.map((c) => [c.slug, c.pageIndex])))}
         >
           <div class="sb-spread">
             <div class="sb-half left" data-slot="left"></div>
             <div class="sb-half right" data-slot="right"></div>
           </div>
-          <button class="sb-ribbon" type="button" data-ribbon aria-label="Go to where you left off" title="Where you left off">
-            <svg viewBox="0 0 16 80" aria-hidden="true"><path d="M0 0h16v80l-8-8-8 8z"></path></svg>
-          </button>
         </div>
 
         <button class="sb-arrow right" type="button" data-next aria-label="Next page">

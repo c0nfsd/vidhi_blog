@@ -315,35 +315,6 @@
   font-size: calc(1em * var(--r-hindi));
 }
 
-/* Ribbon */
-.ribbon {
-  position: absolute;
-  top: -6px;
-  right: clamp(18px, 5vw, 56px);
-  width: 26px;
-  height: 64px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  transform-origin: top center;
-  transition: transform 0.35s var(--ease);
-}
-.ribbon path {
-  fill: color-mix(in srgb, var(--p-ink) 16%, transparent);
-  transition: fill 0.25s var(--ease);
-}
-.ribbon:hover {
-  transform: translateY(4px);
-}
-.ribbon[aria-pressed='true'] path {
-  fill: var(--p-accent);
-}
-.ribbon[aria-pressed='true'] {
-  transform: translateY(6px);
-  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2));
-}
-
 /* Header */
 .chapter-head {
   text-align: center;
