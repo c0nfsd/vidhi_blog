@@ -906,3 +906,196 @@
 .sb-half {
   transition: transform 0.45s var(--ease);
 }
+
+/* ---------- corner fold (hover near a corner; also rides on a turning leaf) ----------
+   A square anchored at the page corner, split by the crease along its diagonal:
+     · the triangle at the corner shows the next sheet beneath;
+     · the triangle toward the page is the flap — the back of the sheet, with a rounded tip.
+   Lit from above, like a desk lamp:
+     · a TOP corner folds down: the sheet beneath faces the light (bright, barely shaded) and the
+       bend of the flap catches a highlight; its shadow falls down onto the page;
+     · a BOTTOM corner folds up: the flap hangs over the sheet beneath and shades it near the
+       crease, and the bend faces away from the light (darker at the crease, lighter at the tip).
+   Colours match the paper at that spot (lighter near the top of the page, warmer at the foot).
+   --a points from the corner toward the tip. */
+.sb-half::before,
+.sb-half::after,
+.sb-fold {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      var(--a),
+      transparent calc(50% - 0.6px),
+      rgba(70, 58, 40, var(--crease-line)) 50%,
+      rgba(255, 255, 255, var(--crease-hi)) calc(50% + 0.8px),
+      rgba(255, 255, 255, 0) calc(50% + 9%)
+    ),
+    linear-gradient(var(--a), transparent 50%, var(--flap-crease) 51%, var(--flap-mid) 66%, var(--flap-tip) 100%),
+    linear-gradient(var(--a), var(--under) 0%, var(--under) 22%, var(--under-shade) 50%, transparent 50%);
+  /* light from above: the flap's shadow always falls downward, a little toward the page */
+  filter: drop-shadow(calc(var(--sx) * 1px) 1.5px 1.5px rgba(50, 40, 25, 0.12))
+    drop-shadow(calc(var(--sx) * 3px) 5px 7px rgba(50, 40, 25, 0.07));
+}
+/* top corners: folded down, facing the light */
+.sb-half::before,
+.sb-fold.tr,
+.sb-fold.tl,
+.sb-under.tr,
+.sb-under.tl {
+  --under: #faf9f6;
+  --under-shade: #efece5;
+  --flap-crease: #fefdfb;
+  --flap-mid: #f8f6f1;
+  --flap-tip: #ece8df;
+  --crease-line: 0.1;
+  --crease-hi: 0.95;
+}
+/* bottom corners: folded up, the flap shading the sheet beneath */
+.sb-half::after,
+.sb-fold.br,
+.sb-fold.bl,
+.sb-under.br,
+.sb-under.bl {
+  --under: #f4f2ec;
+  --under-shade: #dcd6ca;
+  --flap-crease: #e9e5dc;
+  --flap-mid: #f3f0ea;
+  --flap-tip: #f8f6f1;
+  --crease-line: 0.2;
+  --crease-hi: 0.35;
+}
+.sb-half::before,
+.sb-half::after {
+  content: '';
+  width: var(--c, 0px);
+  height: var(--c, 0px);
+  transition: width 0.26s var(--ease), height 0.26s var(--ease);
+}
+/* top-right corner → tip at bottom-left */
+.sb-half.right::before,
+.sb-fold.tr,
+.sb-under.tr {
+  --a: 225deg;
+  --sx: -0.6;
+  top: 0;
+  right: 0;
+  border-bottom-left-radius: 38%;
+}
+.sb-half.right::before {
+  --c: var(--curl-r-top, 0px);
+}
+/* bottom-right → tip at top-left */
+.sb-half.right::after,
+.sb-fold.br,
+.sb-under.br {
+  --a: 315deg;
+  --sx: -0.6;
+  bottom: 0;
+  right: 0;
+  border-top-left-radius: 38%;
+}
+.sb-half.right::after {
+  --c: var(--curl-r-bot, 0px);
+}
+/* top-left → tip at bottom-right */
+.sb-half.left::before,
+.sb-fold.tl,
+.sb-under.tl {
+  --a: 135deg;
+  --sx: 0.6;
+  top: 0;
+  left: 0;
+  border-bottom-right-radius: 38%;
+}
+.sb-half.left::before {
+  --c: var(--curl-l-top, 0px);
+}
+/* bottom-left → tip at top-right */
+.sb-half.left::after,
+.sb-fold.bl,
+.sb-under.bl {
+  --a: 45deg;
+  --sx: 0.6;
+  bottom: 0;
+  left: 0;
+  border-top-right-radius: 38%;
+}
+.sb-half.left::after {
+  --c: var(--curl-l-bot, 0px);
+}
+
+/* The revealed sheet is the same paper, so its outer corner is rounded exactly like the page's
+   (see .left > .page / .right > .page above). */
+.sb-half.right::before {
+  border-top-right-radius: 7px;
+}
+.sb-half.right::after {
+  border-bottom-right-radius: 10px 8px;
+}
+.sb-half.left::before {
+  border-top-left-radius: 7px;
+}
+.sb-half.left::after {
+  border-bottom-left-radius: 10px 8px;
+}
+.sb-book[data-mode='single'] .sb-half.right::before {
+  border-top-right-radius: 7px;
+}
+.sb-book[data-mode='single'] .sb-half.right::after {
+  border-bottom-right-radius: 7px;
+}
+
+.sb-book:has(.sb-flap) .sb-half::before,
+.sb-book:has(.sb-flap) .sb-half::after {
+  width: 0;
+  height: 0;
+  transition: none;
+}
+@media (hover: none) {
+  .sb-half::before,
+  .sb-half::after {
+    display: none;
+  }
+}
+
+/* On a turning leaf the corner is cut away (clip-path in book.ts), so paint only the flap —
+   no "page beneath" triangle travelling with the leaf. */
+.sb-fold {
+  background:
+    linear-gradient(
+      var(--a),
+      transparent calc(50% - 0.6px),
+      rgba(70, 58, 40, var(--crease-line)) 50%,
+      rgba(255, 255, 255, var(--crease-hi)) calc(50% + 0.8px),
+      rgba(255, 255, 255, 0) calc(50% + 9%)
+    ),
+    linear-gradient(var(--a), transparent 50%, var(--flap-crease) 51%, var(--flap-mid) 66%, var(--flap-tip) 100%);
+}
+
+/* During a turn from a folded corner: the patch of the sheet beneath that the hover showed,
+   left in place on the page underneath and dissolved as the corner unfurls. Only the "beneath"
+   layer — the flap itself rides on the leaf (.sb-fold). */
+.sb-under {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(var(--a), var(--under) 0%, var(--under) 22%, var(--under-shade) 50%, transparent 50%);
+  border-radius: 0;
+}
+.sb-under.tr {
+  border-top-right-radius: 7px;
+}
+.sb-under.br {
+  border-bottom-right-radius: 10px 8px;
+}
+.sb-under.tl {
+  border-top-left-radius: 7px;
+}
+.sb-under.bl {
+  border-bottom-left-radius: 10px 8px;
+}
+.sb-book[data-mode='single'] .sb-under {
+  border-radius: 7px;
+}

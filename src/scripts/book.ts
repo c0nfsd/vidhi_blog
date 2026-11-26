@@ -123,6 +123,13 @@ async function turn(to: number, { duration = 900, blur = 0 }: { duration?: numbe
     return;
   }
 
+  // Pick up where the hover left off: is the page already lifted, and is a corner folded?
+  const grab = grabbedCorner(dir);
+  const lifted = mode === 'spread' && book.dataset.peek === (dir > 0 ? 'next' : 'prev');
+  const rest = lifted ? 9 : 4; // matches the hover lift in book.css
+  // Turning from a folded corner, the sheet beneath was already showing — don't fade it in again.
+  const fadeIn = !grab;
+
   const flap = document.createElement('div');
   flap.className = `sb-flap ${dir > 0 ? 'next' : 'prev'}${blur ? ` mblur-${blur}` : ''}`;
   let front: ReturnType<typeof makeFace>;
@@ -133,35 +140,72 @@ async function turn(to: number, { duration = 900, blur = 0 }: { duration?: numbe
     if (dir > 0) {
       front = makeFace('front', pageCopy(from * 2 + 1, 'right'));
       back = makeFace('back', pageCopy(to * 2, 'left'));
-      fill(slotR, pageCopy(to * 2 + 1, 'right'), true, duration);
-      angles = [-4, -176];
+      fill(slotR, pageCopy(to * 2 + 1, 'right'), fadeIn, duration);
+      angles = [-rest, -176];
     } else {
       front = makeFace('front', pageCopy(from * 2, 'left'));
       back = makeFace('back', pageCopy(to * 2 + 1, 'right'));
-      fill(slotL, pageCopy(to * 2, 'left'), true, duration);
-      angles = [4, 176];
+      fill(slotL, pageCopy(to * 2, 'left'), fadeIn, duration);
+      angles = [rest, 176];
     }
   } else if (dir > 0) {
     front = makeFace('front', pageCopy(from, 'right'));
     back = makeFace('back', blankPaper());
-    fill(slotR, pageCopy(to, 'right'), true, duration);
+    fill(slotR, pageCopy(to, 'right'), fadeIn, duration);
     angles = [0, -180];
   } else {
     front = makeFace('front', pageCopy(to, 'right'));
     back = makeFace('back', blankPaper());
     angles = [-180, 0];
   }
+  // The folded corner moves onto the turning leaf and unfurls as the page lifts away.
+  // On a moving leaf the folded-back corner is simply missing (cut away with clip-path, so the
+  // real page behind shows through); only the flap itself is painted.
+  if (grab && !(mode === 'single' && dir < 0)) {
+    const fold = document.createElement('div');
+    fold.className = `sb-fold ${grab.corner}`;
+    fold.style.width = fold.style.height = `${grab.px}px`;
+    front.face.append(fold);
+    // Real paper: the corner you pull by stays curled — even bends a little more — while the page
+    // lifts, and relaxes only as the leaf turns edge-on (its front face is hidden past ~45%).
+    // So the fold never visibly flattens back onto the page.
+    const px = grab.px;
+    const along: KeyframeAnimationOptions = { duration, easing: 'linear', fill: 'forwards' };
+    const sizes = [
+      { s: px, offset: 0 },
+      { s: px * 1.08, offset: 0.2 },
+      { s: px, offset: 0.36 },
+      { s: 0, offset: 0.46 },
+      { s: 0, offset: 1 },
+    ];
+    fold.animate(sizes.map(({ s, offset }) => ({ width: `${s}px`, height: `${s}px`, offset })), along);
+    front.face.animate(sizes.map(({ s, offset }) => ({ clipPath: cornerCut(grab.corner, s), offset })), along);
+
+    // On the sheet beneath, the exact patch the hover showed (paper + the flap's shade) is there at
+    // the click, then goes with the flap: the shade is the flap's own shadow, so it lifts the
+    // moment the leaf does (within the first few degrees) and never lingers at the corner.
+    const under = document.createElement('div');
+    under.className = `sb-under ${grab.corner}`;
+    under.style.width = under.style.height = `${px}px`;
+    (mode === 'spread' && dir < 0 ? slotL : slotR).append(under);
+    under
+      .animate([{ opacity: 1 }, { opacity: 0, offset: 0.09 }, { opacity: 0 }], { duration, easing: 'linear', fill: 'forwards' })
+      .finished.then(() => under.remove(), () => under.remove());
+  }
   flap.append(front.face, back.face);
   book.append(flap);
+  setCurls(null);
 
   const [a0, a1] = angles;
   const mid = (a0 + a1) / 2;
+  // Pulled by a top corner the leaf bows one way, by a bottom corner the other.
+  const tilt = grab ? (grab.corner.startsWith('t') ? -3 : 3) : 0;
   const opts: KeyframeAnimationOptions = { duration, easing: EASE, fill: 'forwards' };
   const anim = flap.animate(
     [
-      { transform: `rotateY(${a0}deg) scaleY(1)` },
-      { transform: `rotateY(${mid}deg) scaleY(1.035)`, offset: 0.5 },
-      { transform: `rotateY(${a1}deg) scaleY(1)` },
+      { transform: `rotateY(${a0}deg) rotateX(0deg) scaleY(1)` },
+      { transform: `rotateY(${mid}deg) rotateX(${tilt}deg) scaleY(1.035)`, offset: 0.5 },
+      { transform: `rotateY(${a1}deg) rotateX(0deg) scaleY(1)` },
     ],
     opts,
   );
@@ -183,6 +227,31 @@ async function turn(to: number, { duration = 900, blur = 0 }: { duration?: numbe
     fill(slotR, pageCopy(to, 'right'));
   }
   flap.remove();
+}
+
+/** A clip-path that trims a corner off a page along the fold's crease. */
+function cornerCut(corner: 'tl' | 'bl' | 'tr' | 'br', px: number) {
+  const c = `${px}px`;
+  switch (corner) {
+    case 'br':
+      return `polygon(0 0, 100% 0, 100% calc(100% - ${c}), calc(100% - ${c}) 100%, 0 100%)`;
+    case 'tr':
+      return `polygon(0 0, calc(100% - ${c}) 0, 100% ${c}, 100% 100%, 0 100%)`;
+    case 'tl':
+      return `polygon(${c} 0, 100% 0, 100% 100%, 0 100%, 0 ${c})`;
+    case 'bl':
+      return `polygon(0 0, 100% 0, 100% 100%, ${c} 100%, 0 calc(100% - ${c}))`;
+  }
+}
+
+/** The corner currently curled on the page about to turn, if any (e.g. 'br' = bottom-right). */
+function grabbedCorner(dir: number): { corner: 'tl' | 'bl' | 'tr' | 'br'; px: number } | null {
+  const side = mode === 'spread' && dir < 0 ? 'l' : 'r';
+  for (const v of ['top', 'bot'] as const) {
+    const px = parseFloat(book.style.getPropertyValue(`--curl-${side}-${v}`)) || 0;
+    if (px > 0) return { corner: `${v === 'top' ? 't' : 'b'}${side}` as 'tl' | 'bl' | 'tr' | 'br', px };
+  }
+  return null;
 }
 
 /** Run turns one at a time; a request made during a turn waits, and only the latest is kept. */
@@ -303,13 +372,40 @@ book.addEventListener('click', (e) => {
   void run(() => turn(view + (back ? -1 : 1)));
 });
 
-// Hovering an outer half lifts that page slightly, inviting a turn.
+// Hovering a page lifts it slightly, wherever the cursor is. Bring the pointer close to an outer
+// corner (top or bottom) and that corner also curls up, deepening as the pointer closes in.
+const CORNER_REACH = 0.3; // how close (in page widths) before a corner starts to lift
+const CURLS = ['l-top', 'l-bot', 'r-top', 'r-bot'] as const;
+type Curl = (typeof CURLS)[number];
+function setCurls(active: Curl | null, px = 0) {
+  for (const c of CURLS) book.style.setProperty(`--curl-${c}`, c === active ? `${Math.round(px)}px` : '0px');
+}
 book.addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'mouse' || mode !== 'spread') return;
+  if (e.pointerType !== 'mouse') return;
   const rect = book.getBoundingClientRect();
-  book.dataset.peek = (e.clientX - rect.left) / rect.width < 0.5 ? 'prev' : 'next';
+  const onLeft = mode === 'spread' && e.clientX < rect.left + rect.width / 2;
+  const canTurn = onLeft ? view > 0 : view < viewCount() - 1;
+  // The page under the cursor always lifts a touch (wherever it is on the page)...
+  if (mode === 'spread' && canTurn) book.dataset.peek = onLeft ? 'prev' : 'next';
+  else delete book.dataset.peek;
+  // ...but only a corner within reach curls.
+  if (!canTurn) return setCurls(null);
+
+  const pageW = mode === 'spread' ? rect.width / 2 : rect.width;
+  const cornerX = onLeft ? rect.left : rect.right;
+  const top = Math.hypot((e.clientX - cornerX) / pageW, (e.clientY - rect.top) / pageW);
+  const bot = Math.hypot((e.clientX - cornerX) / pageW, (e.clientY - rect.bottom) / pageW);
+  const d = Math.min(top, bot);
+  if (d > CORNER_REACH) return setCurls(null);
+
+  const near = 1 - d / CORNER_REACH; // 0 at the edge of reach, 1 on the corner itself
+  const size = pageW * (0.06 + 0.18 * near * near);
+  setCurls(`${onLeft ? 'l' : 'r'}-${top < bot ? 'top' : 'bot'}` as Curl, size);
 });
-book.addEventListener('pointerleave', () => delete book.dataset.peek);
+book.addEventListener('pointerleave', () => {
+  delete book.dataset.peek;
+  setCurls(null);
+});
 
 // On a chapter spread the caption is a link into the chapter.
 captionEl.addEventListener('click', (e) => {
