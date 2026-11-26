@@ -2,7 +2,6 @@
 title: "प्रक्रिया"
 date: 2023-03-07
 updated: 2023-03-07
-part: kavitayen
 type: poem
 lang: hi
 tags: ["Poem", "poetry", "कविता"]

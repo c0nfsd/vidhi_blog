@@ -2,7 +2,6 @@
 title: "स्व खड़ा तिराहे पर"
 date: 2023-03-23
 updated: 2023-03-28
-part: kavitayen
 type: poem
 lang: hi
 tags: ["Life", "Poem", "poetry", "कवि", "कविता", "काव्यांश", "जीवन", "ज़िन्दगी"]

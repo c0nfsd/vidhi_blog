@@ -2,7 +2,6 @@
 title: "An Interrogative Analysis"
 date: 2022-10-15
 updated: 2022-10-17
-part: of-society
 type: essay
 lang: en
 tags: ["Equality", "Questions", "Suggestions"]

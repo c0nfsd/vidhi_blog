@@ -2,7 +2,6 @@
 title: "एक दृष्टिकोण : भूत - वर्त्तमान मानसिकता, सैद्धांतिकता, व्यवहारिकता"
 date: 2022-11-08
 updated: 2022-11-08
-part: of-society
 type: essay
 lang: hi
 tags: ["New functional ideology", "societal framewok", "Society", "समाज", "सामाजिक व्यवस्था"]

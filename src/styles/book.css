@@ -444,23 +444,54 @@
 .c-row {
   height: 5.1cqh;
 }
-.c-part {
+/* a year heading: the flow simply carries on into the next year */
+.c-year {
   height: 10.2cqh;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding-bottom: 0.8cqh;
+  align-items: flex-end;
+  gap: 2cqw;
+  padding-bottom: 1.4cqh;
+  font-family: var(--font-ui);
+  font-weight: 300;
+  font-size: max(8px, 2.6cqw);
+  letter-spacing: 0.32em;
+  color: var(--blue);
 }
-.c-part .kick {
-  font-size: max(6px, 1.9cqw);
+.c-year::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-bottom: 0.45em;
+  background: linear-gradient(90deg, rgba(61, 108, 237, 0.35), transparent);
 }
-.c-part-name {
+/* the last contents page ends by pointing at the next, unwritten entry (a footer, so it never
+   needs a row — or a page — of its own) */
+.c-next-foot {
+  position: absolute;
+  left: 50%;
+  bottom: 4.6cqh;
+  transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 4cqw;
-  font-weight: 600;
-  line-height: 1.15;
+  font-style: italic;
+  font-size: 3.2cqw;
+  color: rgba(29, 31, 34, 0.42);
 }
+.c-next-foot span {
+  margin-left: 1.5cqw;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-weight: 300;
+  font-size: max(7px, 2.1cqw);
+}
+.c-next-foot:hover {
+  color: var(--blue);
+}
+
 .c-link {
   display: flex;
   align-items: baseline;
@@ -477,12 +508,13 @@
   cursor: pointer;
 }
 .c-num {
-  flex: 0 0 4cqw;
-  text-align: right;
+  flex: 0 0 6.5cqw;
   font-family: var(--font-ui);
   font-weight: 300;
-  font-size: max(6px, 2cqw);
-  color: rgba(29, 31, 34, 0.45);
+  font-size: max(6px, 1.9cqw);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(29, 31, 34, 0.42);
 }
 .c-title {
   flex: 0 1 auto;
@@ -512,6 +544,46 @@
 }
 .c-link:hover .c-leader {
   border-color: var(--blue);
+}
+
+/* ---------- lead-in opposite the last page of contents ---------- */
+.begin-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5cqh;
+  padding: 14cqw;
+  text-align: center;
+}
+.begin-line {
+  margin: 0;
+  max-width: 30ch;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 4.8cqw;
+  line-height: 1.45;
+  color: rgba(29, 31, 34, 0.7);
+}
+.begin-go {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-weight: 300;
+  font-size: max(8px, 2.6cqw);
+  letter-spacing: 0.2em;
+  color: var(--blue);
+}
+.begin-go::after {
+  content: ' →';
+}
+.begin-go:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
 }
 
 /* ---------- chapter spread ---------- */

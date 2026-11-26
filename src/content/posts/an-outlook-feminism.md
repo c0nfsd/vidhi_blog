@@ -2,7 +2,6 @@
 title: "AN OUTLOOK:FEMINISM, ALIENATION OF INDIGENOUS FAITH, STIGMATISATION OF INTRINSIC VALUE SYSTEM AND THE NEED FOR TRANSMUTATION"
 date: 2022-10-17
 updated: 2022-10-17
-part: of-society
 type: essay
 lang: en
 tags: ["Alienation of Culture", "Colonisation", "Cultural Domination", "Feminism", "Indigenous", "Social Structure", "Vedic Feminism"]

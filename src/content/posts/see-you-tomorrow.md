@@ -2,7 +2,6 @@
 title: "SEE YOU TOMORROW"
 date: 2025-06-13
 updated: 2025-06-13
-part: of-love
 type: poem
 lang: en
 tags: ["companionship", "family", "Freinds", "freindship", "Home", "hope", "Life", "parting", "reality", "realness", "slice of life", "struggle of life", "together"]

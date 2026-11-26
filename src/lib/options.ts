@@ -1,12 +1,5 @@
 /** Shared option lists used by both the site and the Writing Desk. */
 
-export const PARTS = [
-  { value: 'of-self', numeral: 'I', label: 'Of Self' },
-  { value: 'of-society', numeral: 'II', label: 'Of Society & Civilisation' },
-  { value: 'of-love', numeral: 'III', label: 'Of Love & Leaving' },
-  { value: 'kavitayen', numeral: 'IV', label: 'कविताएँ' },
-] as const;
-
 export const TYPES = [
   { value: 'essay', label: 'Essay' },
   { value: 'poem', label: 'Poem' },
@@ -42,4 +35,3 @@ export const BACKDROPS = [
   { value: 'chambers', label: 'Chambers' },
 ] as const;
 
-export const partLabel = (v: string) => PARTS.find((p) => p.value === v);

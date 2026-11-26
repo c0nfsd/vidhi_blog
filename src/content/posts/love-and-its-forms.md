@@ -2,7 +2,6 @@
 title: "Love and it's forms"
 date: 2023-12-17
 updated: 2023-12-17
-part: of-love
 type: essay
 lang: en
 tags: []

@@ -2,7 +2,6 @@
 title: "Omniscient Observer's Observation"
 date: 2024-02-18
 updated: 2024-02-18
-part: of-self
 type: essay
 lang: en
 tags: ["choices", "Life", "observer", "outlook", "predicament", "situations"]

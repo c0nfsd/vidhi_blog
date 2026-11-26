@@ -4,7 +4,7 @@ import { getChapters, getSettings } from '../lib/book';
 
 export async function GET(context: APIContext) {
   const settings = await getSettings();
-  const chapters = (await getChapters()).reverse();
+  const chapters = [...(await getChapters())].reverse(); // copy: never reorder the shared list
   return rss({
     title: settings.title,
     description: settings.subtitle,

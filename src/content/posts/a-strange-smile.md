@@ -2,7 +2,6 @@
 title: "A STRANGE SMILE"
 date: 2025-06-13
 updated: 2025-06-13
-part: of-love
 type: poem
 lang: en
 tags: ["Ache", "Contemplation", "Facade", "Involved", "Mystery", "Mystique", "Observation", "poetry", "Romanticization", "Smile", "Thinking", "कविता"]

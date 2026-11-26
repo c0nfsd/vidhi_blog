@@ -2,7 +2,6 @@
 title: "A Love Letter"
 date: 2024-02-19
 updated: 2025-12-04
-part: of-love
 type: letter
 lang: en
 tags: ["dream", "First-sight", "Imagination", "love", "Proposal"]

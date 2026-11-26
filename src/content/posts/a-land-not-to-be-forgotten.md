@@ -2,7 +2,6 @@
 title: "A Land not to be Forgotten: What does the Future Hold?"
 date: 2024-04-18
 updated: 2024-04-18
-part: of-society
 type: essay
 lang: en
 tags: ["Future", "Governance", "Musings", "nature", "Questions", "Substatiality"]

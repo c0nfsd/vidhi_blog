@@ -2,7 +2,6 @@
 title: "Evolution of Indigenous culture in refference to time must replace Eurocentric Modernity"
 date: 2022-10-17
 updated: 2022-10-17
-part: of-society
 type: essay
 lang: en
 tags: ["Eurocentrism", "Leftist Liberalism", "Modernity", "Polluted Ideology"]

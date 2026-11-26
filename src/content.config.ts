@@ -7,7 +7,6 @@ const posts = defineCollection({
     title: z.string(),
     date: z.coerce.date(),
     updated: z.coerce.date().optional().nullable(),
-    part: z.string().default('of-self'),
     type: z.enum(['essay', 'poem', 'letter', 'story']).default('essay'),
     lang: z.enum(['en', 'hi', 'mixed']).default('en'),
     tags: z.array(z.string()).default([]),

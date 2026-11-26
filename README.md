@@ -3,7 +3,7 @@
 A living blog shaped like a book. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 **Phase 1 (done):** all 25 Blogger posts migrated, the Reading Room with its "Aa" reading settings, the Contents / Shelf / Preface pages, RSS, redirects from the old Blogger addresses, and the Writing Desk.
-**Phase 2 (done):** the home page is an open sketchbook, styled after matthewyu.dev: a cool grey stage, Jost lettering, and the title in blue blurred behind the book. It opens on title and preface, then the contents (each line turns to its chapter), then one spread per chapter (blue numeral, red citation stamp, opening lines) and a colophon. It has a custom page-turn (one leaf turning on the spine), a motion-blurred riffle intro once per visit that lands on the newest chapter, and a single-page swipe view on phones.
+**Phase 2 (done):** the home page is an open sketchbook, styled after matthewyu.dev: a cool grey stage, Jost lettering, and the title in blue blurred behind the book. It opens on title and preface, then the contents (every entry in order under its year; each line turns to it), then one spread per entry (blue number, red citation stamp, opening lines) and the next, unwritten entry. It has a custom page-turn (one leaf turning on the spine), a motion-blurred riffle intro once per visit that lands on the newest chapter, and a single-page swipe view on phones.
 **Next:** phase 3, search and the Index of subjects.
 
 ## Everyday use
@@ -22,9 +22,9 @@ npm run dev        # start the site at http://localhost:4321
 
 1. Run `npm run dev` and open **/desk**.
 2. Go to **Chapters (posts)** → **+**.
-3. Fill in the title, Part, Form (choose *Poem* to keep every line break), language and tags, then write.
+3. Fill in the title, Form (choose *Poem* to keep every line break), language and tags, then write.
 4. Tick **Draft** to hide the post from the live site until it's ready. Drafts still show while you're running `npm run dev`.
-5. Click **Save**. The post becomes a file in `src/content/posts/` and appears in the Contents, Shelf and RSS automatically. Chapter numbers, page numbers and citations are worked out for you.
+5. Click **Save**. The post becomes a file in `src/content/posts/` and joins the end of the book, its year in the Contents, the Shelf and RSS automatically. Entry numbers (No. 26…), page numbers and citations are worked out for you.
 
 Images you add in the editor are saved to `public/media/<post>/`.
 
@@ -49,12 +49,12 @@ Three old posts were images of text. Typed transcriptions (in `scripts/transcrip
 ## Project map
 
 ```
-src/content/posts/     one Markdown file per chapter
+src/content/posts/     one Markdown file per entry
 src/content/site/      book settings (title, preface, dedication)
 src/pages/             the Book (/), plain Contents, Shelf, Preface, Reading Room (/read/<slug>/), RSS
 src/components/Book.astro   every page of the book (generated from the posts)
-src/scripts/book.ts    the page-turn engine, riffle intro, opening chapters
-src/lib/book.ts        book layout: chapter numbers, page numbers, contents pagination
+src/scripts/book.ts    the page-turn engine, riffle intro, opening entries
+src/lib/book.ts        book layout: entry numbers, page numbers, contents by year
 src/styles/            design tokens (global.css) and the Reading Room (reader.css)
 src/scripts/reader.ts  Aa panel, red-tape ruler, focus mode, citation
 public/reader-boot.js  applies a reader's saved look before the page paints

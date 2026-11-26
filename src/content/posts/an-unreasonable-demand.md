@@ -2,7 +2,6 @@
 title: "An Unreasonable Demand"
 date: 2022-10-17
 updated: 2022-10-17
-part: of-society
 type: essay
 lang: en
 tags: ["Equality", "Future Generation", "Utopian POV"]

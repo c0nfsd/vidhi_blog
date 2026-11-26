@@ -90,7 +90,7 @@ function onView(instant = false) {
     if (href) {
       const a = document.createElement('a');
       a.href = href;
-      a.textContent = num ? `Ch. ${num} · ${text}` : text;
+      a.textContent = num ? `No. ${num} · ${text}` : text;
       captionEl.replaceChildren(a);
     } else captionEl.textContent = text;
     captionEl.classList.remove('fade');

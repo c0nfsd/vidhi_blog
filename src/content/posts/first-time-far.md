@@ -2,7 +2,6 @@
 title: "First Time Far"
 date: 2024-04-06
 updated: 2025-06-14
-part: of-love
 type: poem
 lang: en
 tags: ["Departure", "Going away", "Home", "Journey", "Parents"]

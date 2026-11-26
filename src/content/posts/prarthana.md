@@ -2,7 +2,6 @@
 title: "प्रार्थना"
 date: 2023-07-24
 updated: 2023-07-24
-part: kavitayen
 type: poem
 lang: hi
 tags: []

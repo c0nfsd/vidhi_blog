@@ -2,7 +2,6 @@
 title: "Civilisation: A Curious Peek into the Contradictory Existence between ‘HAVE TOs’ and ‘WANT TOs’"
 date: 2025-12-04
 updated: 2025-12-04
-part: of-society
 type: essay
 lang: en
 tags: ["Civilisation", "Civilization", "Civillty", "Existence", "Freedom", "Interrogative", "nature", "Paradox", "People", "Society", "Truth"]

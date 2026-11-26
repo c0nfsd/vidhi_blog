@@ -2,7 +2,6 @@
 title: "Life in a Nutshell"
 date: 2025-12-04
 updated: 2025-12-04
-part: of-self
 type: essay
 lang: en
 tags: ["acceptance", "change", "choice", "disassociation", "ego", "emotions", "fluidity", "growth", "identity", "Life", "philosophy", "psychology", "roles", "stability", "surrender", "transformation", "will"]

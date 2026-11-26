@@ -2,7 +2,6 @@
 title: "The Legend of Iksha"
 date: 2024-04-24
 updated: 2025-12-04
-part: of-self
 type: story
 lang: en
 tags: ["balance", "desire", "mind", "self-exploration", "synchronization", "इक्षा", "मन"]

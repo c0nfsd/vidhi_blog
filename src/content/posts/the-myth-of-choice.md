@@ -2,7 +2,6 @@
 title: "The Myth of Choice"
 date: 2024-05-04
 updated: 2025-06-14
-part: of-self
 type: essay
 lang: en
 tags: ["choices", "Decisions", "Heurism", "Life", "Questioning our existence", "weight of choice"]

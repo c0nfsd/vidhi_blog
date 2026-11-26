@@ -2,7 +2,6 @@
 title: "कुछ बातें श्रवण नहीं करते।"
 date: 2023-12-17
 updated: 2026-09-02
-part: kavitayen
 type: poem
 lang: hi
 tags: ["love", "we", "कविता", "प्यार", "हम"]

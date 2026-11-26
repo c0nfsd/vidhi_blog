@@ -2,7 +2,6 @@
 title: "मन, कलम और सोच"
 date: 2024-02-18
 updated: 2024-02-18
-part: kavitayen
 type: poem
 lang: hi
 tags: ["चिंतन", "जीवन", "मन", "सोच"]

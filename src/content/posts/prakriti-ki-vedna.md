@@ -2,7 +2,6 @@
 title: "प्रकृति की वेदना"
 date: 2023-05-27
 updated: 2023-05-27
-part: kavitayen
 type: poem
 lang: hi
 tags: ["nature", "प्रकृति"]

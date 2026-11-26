@@ -2,7 +2,6 @@
 title: "वो प्रिया है!"
 date: 2023-04-27
 updated: 2023-04-27
-part: kavitayen
 type: poem
 lang: hi
 tags: ["companionship", "love", "प्रिया", "प्रेम", "सहधर्मीणी"]

@@ -2,8 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import ReaderPanel from '../../components/ReaderPanel.astro';
 import { render } from 'astro:content';
-import { getChapters, getSettings, formatDate } from '../../lib/book';
-import { partLabel, TYPES } from '../../lib/options';
+import { getChapters, getSettings, formatDate, formatMonthYear } from '../../lib/book';
+import { TYPES } from '../../lib/options';
 import '../../styles/reader.css';
 
 export async function getStaticPaths() {
@@ -19,7 +19,6 @@ const settings = await getSettings();
 const { post } = chapter;
 const d = post.data;
 const { Content } = await render(post);
-const part = partLabel(d.part);
 const typeLabel = TYPES.find((t) => t.value === d.type)?.label ?? 'Essay';
 const titleLang = /\p{Script=Devanagari}/u.test(d.title) ? 'hi' : 'en';
 const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
@@ -49,9 +48,9 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
         <span class="caps">The book</span>
       </a>
       <p class="caps bar-where">
-        {part && <span>Part {part.numeral}</span>}
+        <span>No. {chapter.number}</span>
         <span aria-hidden="true"> · </span>
-        <span>Chapter {chapter.number}</span>
+        <span>{formatMonthYear(d.date)}</span>
       </p>
       <div class="bar-right">
         <button class="bar-btn" type="button" data-open-panel aria-controls="reader-panel" aria-expanded="false" title="Reading settings">
@@ -61,7 +60,7 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
       </div>
     </header>
 
-    <div class="ruler" aria-label="Sections of this chapter" role="navigation">
+    <div class="ruler" aria-label="Sections of this entry" role="navigation">
       <div class="ruler-track"><div class="ruler-fill"></div></div>
       <ol class="ruler-ticks"></ol>
     </div>
@@ -71,9 +70,13 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
 
       <header class="chapter-head">
         <p class="caps">
-          {part ? `${part.label}` : ''}
-          <span aria-hidden="true"> · </span>
           {typeLabel}
+          {d.lang === 'hi' && (
+            <>
+              <span aria-hidden="true"> · </span>
+              <span lang="hi">हिन्दी</span>
+            </>
+          )}
         </p>
         <h1 lang={titleLang}>{d.title}</h1>
         <p class="caps meta" data-meta>
@@ -93,7 +96,7 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
         <div class="seal-rule" aria-hidden="true"><span></span></div>
 
         <div class="cite">
-          <p class="caps">Cite this chapter</p>
+          <p class="caps">Cite this entry</p>
           <button type="button" class="cite-btn" data-cite={`${settings.author}, “${d.title}”, ${chapter.citation}`}>
             <span class="cite-text">{chapter.citation}</span>
             <span class="caps cite-copy">Copy</span>
@@ -116,7 +119,7 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
           {
             prev ? (
               <a class="turn-link" href={`/read/${prev.slug}/`} rel="prev">
-                <span class="caps">← Chapter {prev.number}</span>
+                <span class="caps">← Previous · No. {prev.number}</span>
                 <span class="turn-title">{prev.post.data.title}</span>
               </a>
             ) : (
@@ -126,7 +129,7 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
           {
             next ? (
               <a class="turn-link next" href={`/read/${next.slug}/`} rel="next">
-                <span class="caps">Chapter {next.number} →</span>
+                <span class="caps">Next · No. {next.number} →</span>
                 <span class="turn-title">{next.post.data.title}</span>
               </a>
             ) : (

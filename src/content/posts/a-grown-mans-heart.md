@@ -2,7 +2,6 @@
 title: "A Grown Man's Heart"
 date: 2026-05-28
 updated: 2026-07-24
-part: of-self
 type: poem
 lang: en
 tags: ["introspective", "Mystery", "self-pity", "self-sufficiency", "solitude"]

@@ -2,7 +2,6 @@
 title: "है प्रश्न तुमसे, हे युवा।"
 date: 2022-12-14
 updated: 2022-12-14
-part: kavitayen
 type: poem
 lang: hi
 tags: ["Poem", "Society", "कविता", "समाज"]

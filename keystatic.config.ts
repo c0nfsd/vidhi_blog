@@ -1,5 +1,5 @@
 import { config, fields, collection, singleton } from '@keystatic/core';
-import { PARTS, TYPES, LANGS, PAPERS, BACKDROPS } from './src/lib/options';
+import { TYPES, LANGS, PAPERS, BACKDROPS } from './src/lib/options';
 
 const opts = (list: readonly { value: string; label: string }[]) => list.map(({ value, label }) => ({ value, label }));
 
@@ -26,7 +26,6 @@ export default config({
         }),
         date: fields.date({ label: 'Publish date', defaultValue: { kind: 'today' }, validation: { isRequired: true } }),
         updated: fields.date({ label: 'Last updated' }),
-        part: fields.select({ label: 'Part of the book', options: opts(PARTS), defaultValue: 'of-self' }),
         type: fields.select({
           label: 'Form',
           description: 'Poems keep every line break and are centred in the Reading Room.',

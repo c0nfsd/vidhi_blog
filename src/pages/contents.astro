@@ -1,13 +1,13 @@
 ---
 /*
- * Home (phase 1): the book's Contents page, set as a single printed page.
- * In phase 2 this becomes the flip-book, opening onto the same Contents spread.
+ * Contents as a plain page: every entry in the order it was written, under year headings.
+ * It updates itself as new posts are published — nothing here is grouped by hand.
  */
 import Base from '../layouts/Base.astro';
-import { getChaptersByPart, getChapters, getSettings } from '../lib/book';
+import { getChaptersByYear, getChapters, getSettings, formatMonth } from '../lib/book';
 
 const settings = await getSettings();
-const parts = await getChaptersByPart();
+const years = await getChaptersByYear();
 const all = await getChapters();
 const newest = all.at(-1);
 const isHi = (s: string) => /\p{Script=Devanagari}/u.test(s);
@@ -29,24 +29,19 @@ const isHi = (s: string) => /\p{Script=Devanagari}/u.test(s);
 
     <ol class="toc-front" aria-label="Front matter">
       <li>
-        <a href="/preface/"><span class="t">Preface</span><span class="leader" aria-hidden="true"></span><span class="pg">4</span></a>
+        <a href="/preface/"><span class="num"></span><span class="t">Preface</span><span class="leader" aria-hidden="true"></span><span class="pg">2</span></a>
       </li>
     </ol>
 
     {
-      parts.map((part) => (
-        <section class="toc-part" aria-labelledby={`part-${part.value}`}>
-          <h2 id={`part-${part.value}`}>
-            <span class="caps">Part {part.numeral}</span>
-            <span class="part-name" lang={isHi(part.label) ? 'hi' : undefined}>
-              {part.label}
-            </span>
-          </h2>
+      years.map(({ year, entries }) => (
+        <section class="toc-year" aria-labelledby={`y-${year}`}>
+          <h2 id={`y-${year}`}>{year}</h2>
           <ol class="toc">
-            {part.chapters.map((c) => (
+            {entries.map((c) => (
               <li>
                 <a href={`/read/${c.slug}/`}>
-                  <span class="num">{c.number}</span>
+                  <span class="num">{formatMonth(c.post.data.date)}</span>
                   <span class="t" lang={isHi(c.post.data.title) ? 'hi' : undefined}>
                     {c.post.data.title}
                   </span>
@@ -61,7 +56,9 @@ const isHi = (s: string) => /\p{Script=Devanagari}/u.test(s);
     }
 
     <footer class="contents-foot">
-      <p class="caps">{all.length} chapters · since {all[0]?.post.data.date.getFullYear()}</p>
+      <p class="caps">
+        {all.length} entries · {all[0]?.post.data.date.getFullYear()} – {newest?.post.data.date.getFullYear()} · and counting
+      </p>
       <a class="caps" href="/shelf/">Browse the shelf ↓</a>
     </footer>
   </section>
@@ -114,24 +111,25 @@ const isHi = (s: string) => /\p{Script=Devanagari}/u.test(s);
     margin: 0;
     padding: 0;
   }
-  .toc-part {
-    margin-top: 2.2rem;
+  .toc-year {
+    margin-top: 1.8rem;
   }
-  .toc-part h2 {
+  .toc-year h2 {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 2px;
-    margin: 0 0 1rem;
-    font-weight: 400;
+    gap: 14px;
+    margin: 0 0 0.6rem;
+    font-family: var(--font-ui);
+    font-weight: 300;
+    font-size: 0.8rem;
+    letter-spacing: 0.32em;
+    color: var(--blue);
   }
-  .part-name {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 500;
-  }
-  .part-name:lang(hi) {
-    font-family: 'Tiro Devanagari Hindi', var(--font-deva);
+  .toc-year h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(61, 108, 237, 0.35), transparent);
   }
   .toc li a,
   .toc-front li a {
@@ -142,10 +140,12 @@ const isHi = (s: string) => /\p{Script=Devanagari}/u.test(s);
     text-decoration: none;
   }
   .num {
-    flex: 0 0 2ch;
-    text-align: right;
+    flex: 0 0 3.2em;
     font-family: var(--font-ui);
-    font-size: 0.75rem;
+    font-weight: 300;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--ink-faint);
   }
   .t {
