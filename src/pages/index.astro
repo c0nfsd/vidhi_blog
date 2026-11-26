@@ -1,5 +1,5 @@
 ---
-/* Home: the book on its stage. */
+/* Home: a sketchbook lying open on the desk. */
 import Base from '../layouts/Base.astro';
 import Book from '../components/Book.astro';
 import { getBook, getSettings } from '../lib/book';
@@ -10,43 +10,50 @@ const { chapters, pages } = await getBook();
 const newest = chapters.at(-1);
 ---
 
-<Base>
-  <section class="stage" aria-label={`${settings.title}, a book of ${chapters.length} chapters`} data-stage>
-    <a class="visually-hidden skip-book" href="/shelf/">Skip the book: list of all chapters</a>
+<Base ghost={false}>
+  <section class="hero" aria-label={`${settings.title}, a book of ${chapters.length} chapters`} data-stage>
+    <p class="hero-kicker">Essays / Verses / Letters / In English &amp; <span lang="hi">हिन्दी</span></p>
+    <h1 class="hero-name" aria-hidden="true">{settings.title}</h1>
+    <a class="visually-hidden" href="/shelf/">Skip the book: list of all chapters</a>
 
-    <div class="book-area">
-      <button class="turn-btn prev" type="button" data-prev aria-label="Previous page">
-        <svg viewBox="0 0 24 48" aria-hidden="true"><path d="M18 4L6 24l12 20" /></svg>
-      </button>
+    <div class="sb-wrap">
 
-      <div
-        class="book-wrap is-loading"
-        data-book-wrap
-        data-total={pages.length}
-        data-newest={newest ? newest.page : 0}
-        data-chapters={JSON.stringify(Object.fromEntries(chapters.map((c) => [c.slug, c.page])))}
-      >
-        <div class="edges" aria-hidden="true"><span class="edge left"></span><span class="edge right"></span></div>
-        <Book />
-        <button class="book-ribbon" type="button" data-book-ribbon title="Where you left off" aria-label="Go to where you left off">
-          <svg viewBox="0 0 20 90" aria-hidden="true"><path d="M0 0h20v90l-10-9-10 9z" /></svg>
+      <div class="sb-stage">
+        <button class="sb-arrow left" type="button" data-prev aria-label="Previous page">
+          <svg viewBox="0 0 14 44" aria-hidden="true"><polyline points="12,2 2,22 12,42"></polyline></svg>
+        </button>
+
+        <div
+          class="sb-book is-loading"
+          data-book
+          data-total={pages.length}
+          data-newest={newest ? newest.pageIndex : 0}
+          data-chapters={JSON.stringify(Object.fromEntries(chapters.map((c) => [c.slug, c.pageIndex])))}
+        >
+          <div class="sb-spread">
+            <div class="sb-half left" data-slot="left"></div>
+            <div class="sb-half right" data-slot="right"></div>
+          </div>
+          <button class="sb-ribbon" type="button" data-ribbon aria-label="Go to where you left off" title="Where you left off">
+            <svg viewBox="0 0 16 80" aria-hidden="true"><path d="M0 0h16v80l-8-8-8 8z"></path></svg>
+          </button>
+        </div>
+
+        <button class="sb-arrow right" type="button" data-next aria-label="Next page">
+          <svg viewBox="0 0 14 44" aria-hidden="true"><polyline points="2,2 12,22 2,42"></polyline></svg>
         </button>
       </div>
 
-      <button class="turn-btn next" type="button" data-next aria-label="Next page">
-        <svg viewBox="0 0 24 48" aria-hidden="true"><path d="M6 4l12 20L6 44" /></svg>
-      </button>
+      <div class="sb-captions">
+        <p class="sb-caption" aria-live="polite" data-book-caption>{settings.subtitle}</p>
+      </div>
     </div>
 
-    <p class="caption caps" aria-live="polite" data-book-caption>{settings.title}</p>
-    <p class="hint" data-hint>
-      <span class="hint-fine">Turn pages with ← → or drag a corner · click a chapter to read it</span>
-      <span class="hint-touch">Swipe to turn pages · tap a chapter to read it</span>
-    </p>
-
-    <a class="chevron" href="/shelf/" aria-label="Browse every chapter on the Shelf">
-      <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M4 4l16 12L36 4" /></svg>
+    <a class="hero-down" href="/shelf/" aria-label="Browse every chapter on the Shelf">
+      <svg viewBox="0 0 34 17" aria-hidden="true"><polyline points="2,2 17,10 32,2"></polyline><polyline points="2,8 17,16 32,8"></polyline></svg>
     </a>
+
+    <Book />
   </section>
 </Base>
 

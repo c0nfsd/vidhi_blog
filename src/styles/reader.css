@@ -8,8 +8,9 @@
   --p-ink: #24211d;
   --p-soft: #6b655c;
   --p-rule: #dccfb6;
-  --p-stage: #e4ddcf;
-  --p-accent: #a3262a;
+  --p-stage: #e6e9ed;
+  --p-accent: #c0392b;
+  --p-link: #3d6ced;
   --r-font: 'EB Garamond', 'Noto Serif Devanagari', Georgia, serif;
   --r-deva: 'Noto Serif Devanagari', serif;
   --r-size: 20px;
@@ -46,6 +47,7 @@
   --p-rule: #3a342c;
   --p-stage: #121110;
   --p-accent: #d0574e;
+  --p-link: #7d9cf5;
   color-scheme: dark;
 }
 .room[data-paper='ink'] {
@@ -83,7 +85,7 @@
 }
 
 .bd-none {
-  background: linear-gradient(135deg, #f6f1e6, #e4ddcf);
+  background: linear-gradient(135deg, #f7f5f0, #e6e9ed);
 }
 .room[data-backdrop='dusk'] .backdrop-art,
 .bd-dusk {
@@ -417,7 +419,7 @@
   font-family: var(--font-display);
   font-size: 3.6em;
   line-height: 0.82;
-  color: var(--p-accent);
+  color: var(--p-link);
 }
 
 /* Poems: centred stanzas, narrower measure, lines kept exactly */
@@ -478,7 +480,7 @@
 }
 .prose a {
   color: inherit;
-  text-decoration-color: var(--p-accent);
+  text-decoration-color: var(--p-link);
 }
 .prose :is(ul, ol) {
   text-align: left;
@@ -586,7 +588,7 @@
   line-height: 1.25;
 }
 .turn-link:hover .turn-title {
-  color: var(--p-accent);
+  color: var(--p-link);
 }
 .marginalia {
   margin-top: 3em;

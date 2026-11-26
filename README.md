@@ -3,7 +3,7 @@
 A living blog shaped like a book. The full design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 **Phase 1 (done):** all 25 Blogger posts migrated, the Reading Room with its "Aa" reading settings, the Contents / Shelf / Preface / Bookmarks pages, RSS, redirects from the old Blogger addresses, and the Writing Desk.
-**Phase 2 (done):** the flip-book home: a cloth-bound cover, block-printed endpapers, title page, dedication, preface, Contents that turn to each chapter, one spread per chapter, colophon and back cover. It also has the riffle intro (once per visit), the red-tape ribbon (back to where you left off), page edges that shift as you read, and a single-page swipe view on phones.
+**Phase 2 (done):** the home page is an open sketchbook, styled after matthewyu.dev: a cool grey stage, Jost lettering, and the title in blue blurred behind the book. It opens on title and preface, then the contents (each line turns to its chapter), then one spread per chapter (blue numeral, red citation stamp, opening lines) and a colophon. It has a custom page-turn (one leaf turning on the spine), a motion-blurred riffle intro once per visit, the red ribbon (back to where you left off), and a single-page swipe view on phones.
 **Next:** phase 3, search and the Index of subjects.
 
 ## Everyday use
@@ -53,7 +53,7 @@ src/content/posts/     one Markdown file per chapter
 src/content/site/      book settings (title, preface, dedication)
 src/pages/             the Book (/), plain Contents, Shelf, Preface, Bookmarks, Reading Room (/read/<slug>/), RSS
 src/components/Book.astro   every page of the book (generated from the posts)
-src/scripts/book.ts    page turning, riffle intro, ribbon, opening chapters
+src/scripts/book.ts    the page-turn engine, riffle intro, ribbon, opening chapters
 src/lib/book.ts        book layout: chapter numbers, page numbers, contents pagination
 src/styles/            design tokens (global.css) and the Reading Room (reader.css)
 src/scripts/reader.ts  Aa panel, red-tape ruler, focus mode, ribbon, citation

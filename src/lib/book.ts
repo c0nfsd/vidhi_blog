@@ -9,6 +9,8 @@ export interface Chapter {
   number: number;
   /** Printed page number of the chapter's left page in the book. */
   page: number;
+  /** 0-based index of the chapter's left page (spread = pageIndex / 2). */
+  pageIndex: number;
   citation: string;
   readingMinutes: number;
   words: number;
@@ -63,20 +65,20 @@ function makeExcerpt(body: string, type: string): string[] {
 /* ------------------------------------------------------------------
  * Book layout
  *
- *   0  cover (hard)            → shown alone on the right
- *   1  endpaper     2  title page
- *   3  dedication   4  preface
- *   5… contents (padded to an even number of pages)
- *   S… chapters, one spread each: left = S + 2i, right = S + 2i + 1
- *   then colophon · endpaper · back cover (hard, alone on the left)
+ * A sketchbook, always open — every view is a two-page spread [2s, 2s+1]:
  *
- * Printed page number = page index, so the Contents and the book always agree.
+ *   0  title page (+ dedication)      1  preface
+ *   2… contents (padded to an even number of pages)
+ *   S… chapters, one spread each: left = S + 2i, right = S + 2i + 1
+ *   then colophon · closing page
+ *
+ * Printed page number = index + 1, so the Contents and the book always agree.
  * ------------------------------------------------------------------ */
 
 export const CONTENTS_LINES_PER_PAGE = 15;
 /** The first Contents page also carries the heading, so it holds fewer lines. */
 const CONTENTS_FIRST_PAGE_LINES = 11;
-const CONTENTS_START = 5;
+const CONTENTS_START = 2;
 
 export type ContentsEntry =
   | { kind: 'part'; numeral: string; label: string }
@@ -84,11 +86,11 @@ export type ContentsEntry =
   | { kind: 'chapter'; chapter: Chapter };
 
 export type BookPage =
-  | { kind: 'cover' | 'endpaper' | 'title' | 'dedication' | 'preface' | 'colophon' | 'back' | 'blank' }
+  | { kind: 'title' | 'preface' | 'colophon' | 'end' | 'blank' }
   | { kind: 'contents'; entries: ContentsEntry[]; first: boolean }
   | { kind: 'chapter-left' | 'chapter-right'; chapter: Chapter };
 
-type Draft = Omit<Chapter, 'page'>;
+type Draft = Omit<Chapter, 'page' | 'pageIndex'>;
 
 /** Paginate the contents. Part headings take two lines and are never left alone at a page bottom. */
 function paginateContents(byPart: { numeral: string; label: string; chapters: Draft[] }[]) {
@@ -103,7 +105,7 @@ function paginateContents(byPart: { numeral: string; label: string; chapters: Dr
     pages.at(-1)!.push(e);
     used += cost;
   };
-  push({ kind: 'front', label: 'Preface', page: 4 }, 1);
+  push({ kind: 'front', label: 'Preface', page: 2 }, 1);
   for (const part of byPart) {
     if (used + 3 > cap()) {
       pages.push([]);
@@ -164,17 +166,15 @@ async function buildBook() {
   const chapterStart = CONTENTS_START + contentsPages;
 
   // 3. Page numbers.
-  const chapters: Chapter[] = drafts.map((d, i) => ({ ...d, page: chapterStart + 2 * i }));
+  const chapters: Chapter[] = drafts.map((d, i) => ({
+    ...d,
+    pageIndex: chapterStart + 2 * i,
+    page: chapterStart + 2 * i + 1,
+  }));
   const bySlug = new Map(chapters.map((c) => [c.slug, c]));
 
   // 4. Assemble every page.
-  const pages: BookPage[] = [
-    { kind: 'cover' },
-    { kind: 'endpaper' },
-    { kind: 'title' },
-    { kind: 'dedication' },
-    { kind: 'preface' },
-  ];
+  const pages: BookPage[] = [{ kind: 'title' }, { kind: 'preface' }];
   contentsRaw.forEach((entries, i) =>
     pages.push({
       kind: 'contents',
@@ -186,7 +186,7 @@ async function buildBook() {
   for (const chapter of chapters) {
     pages.push({ kind: 'chapter-left', chapter }, { kind: 'chapter-right', chapter });
   }
-  pages.push({ kind: 'colophon' }, { kind: 'endpaper' }, { kind: 'back' });
+  pages.push({ kind: 'colophon' }, { kind: 'end' });
 
   return { chapters, pages };
 }

@@ -3,21 +3,25 @@
    ============================================================ */
 
 :root {
-  --stage: #e7e5e0;
-  --stage-2: #dedbd4;
-  --paper: #f6f1e6;
-  --paper-edge: #e9e1cf;
-  --ink: #24211d;
-  --ink-soft: #6b655c;
-  --ink-faint: #a39b8e;
-  --rule: #d8cfbd;
-  --red-tape: #a3262a;
-  --red-tape-soft: #a3262a22;
-  --title-blue: #3d4fa8;
+  /* Palette after matthewyu.dev: cool paper-grey stage, near-black ink, bright blue */
+  --stage: #e6e9ed;
+  --stage-2: #dde1e6;
+  --paper: #f7f5f0;
+  --paper-edge: #e6e1d6;
+  --ink: #1d1f22;
+  --ink-soft: rgba(29, 31, 34, 0.68);
+  --ink-faint: rgba(29, 31, 34, 0.42);
+  --rule: #d4d8de;
+  --blue: #3d6ced;
+  --blue-soft: #3d6ced22;
+  /* The one red: the advocate's red tape and the seal */
+  --red-tape: #c0392b;
+  --red-tape-soft: #c0392b22;
+  --title-blue: #3d6ced;
 
   --font-display: 'Cormorant Garamond', 'Tiro Devanagari Hindi', Georgia, serif;
   --font-body: 'EB Garamond', 'Noto Serif Devanagari', Georgia, serif;
-  --font-ui: 'Jost', 'Mukta', system-ui, sans-serif;
+  --font-ui: 'Jost', 'Mukta', Futura, 'Avenir Next', system-ui, sans-serif;
   --font-deva: 'Noto Serif Devanagari', 'Tiro Devanagari Hindi', serif;
 
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -25,34 +29,19 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --stage: #121110;
-    --stage-2: #1a1816;
-    --paper: #1c1a17;
-    --paper-edge: #2a2622;
-    --ink: #e8e2d6;
-    --ink-soft: #a69f92;
-    --ink-faint: #6f685d;
-    --rule: #38332c;
-    --red-tape: #c9473f;
-    --red-tape-soft: #c9473f2e;
-    --title-blue: #8e9be0;
-    color-scheme: dark;
-  }
-}
+/* Opt-in dark theme (set data-theme="dark" on <html>); the site is light by default, like a sketchbook on a desk. */
 :root[data-theme='dark'] {
-  --stage: #121110;
-  --stage-2: #1a1816;
-  --paper: #1c1a17;
-  --paper-edge: #2a2622;
-  --ink: #e8e2d6;
-  --ink-soft: #a69f92;
-  --ink-faint: #6f685d;
-  --rule: #38332c;
-  --red-tape: #c9473f;
-  --red-tape-soft: #c9473f2e;
-  --title-blue: #8e9be0;
+  --stage: #15171a;
+  --stage-2: #1c1f23;
+  --paper: #1f2226;
+  --paper-edge: #2a2e33;
+  --ink: #e6e9ed;
+  --ink-soft: rgba(230, 233, 237, 0.68);
+  --ink-faint: rgba(230, 233, 237, 0.4);
+  --rule: #33383e;
+  --blue: #7d9cf5;
+  --blue-soft: #7d9cf52e;
+  --title-blue: #7d9cf5;
   color-scheme: dark;
 }
 
@@ -85,23 +74,23 @@ body::before {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.35;
+  opacity: 0.18;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 a {
   color: inherit;
-  text-decoration-color: var(--red-tape-soft);
+  text-decoration-color: var(--blue-soft);
   text-underline-offset: 0.18em;
   transition: color 0.2s var(--ease), text-decoration-color 0.2s var(--ease);
 }
 a:hover {
-  color: var(--red-tape);
+  color: var(--blue);
   text-decoration-color: currentColor;
 }
 
 :focus-visible {
-  outline: 2px solid var(--red-tape);
+  outline: 2px solid var(--blue);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -118,8 +107,9 @@ img {
 /* Small, letter-spaced uppercase captions (matthewyu-style) */
 .caps {
   font-family: var(--font-ui);
-  font-size: 0.72rem;
-  letter-spacing: 0.22em;
+  font-weight: 400;
+  font-size: 0.75rem;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -153,13 +143,13 @@ img {
   top: clamp(56px, 9vh, 110px);
   transform: translateX(-50%);
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(5rem, 17vw, 15rem);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: clamp(4.2rem, 11vw, 7rem);
+  letter-spacing: 0.05em;
   line-height: 1;
   color: var(--title-blue);
-  opacity: 0.55;
-  filter: blur(7px);
+  filter: blur(6px);
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
