@@ -186,3 +186,91 @@ main {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   Moving between pages
+   Every link from one page of the site to another gets the same gentle turn: the page you
+   leave fades and settles back; the next fades in, and its paper (the preface card, the
+   reading column, a missing folio) lifts into place. The header stays perfectly still.
+   Browsers without cross-page transitions still get the lift on arrival.
+   ============================================================ */
+@view-transition {
+  navigation: auto;
+}
+.site-header {
+  view-transition-name: site-header;
+}
+/* one motion language: a soft ease-out for things arriving, a gentle ease-in-out for leaving */
+:root {
+  --vt-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --vt-in: cubic-bezier(0.2, 0.75, 0.15, 1);
+}
+::view-transition-old(root) {
+  animation: vt-leave 0.42s var(--vt-out) both;
+}
+::view-transition-new(root) {
+  animation: vt-arrive 0.85s 0.28s var(--vt-in) both; /* starts as the old page has mostly gone */
+}
+::view-transition-group(site-header) {
+  animation-duration: 0.7s;
+  animation-timing-function: var(--vt-in);
+}
+@keyframes vt-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+@keyframes vt-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* a Contents card growing into its entry's heading: the box glides from the card's place and
+   size to the heading's, while the card's face dissolves into the heading's */
+::view-transition-group(entry-sheet) {
+  animation-duration: 1.15s;
+  animation-timing-function: var(--vt-in);
+}
+/* each face keeps its own size (no stretched text): the box resizes around them */
+::view-transition-old(entry-sheet),
+::view-transition-new(entry-sheet) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: 50% 0;
+}
+::view-transition-old(entry-sheet) {
+  animation: vt-sheet-out 0.7s var(--vt-out) both;
+}
+::view-transition-new(entry-sheet) {
+  animation: vt-sheet-in 0.75s 0.35s var(--vt-in) both;
+}
+@keyframes vt-sheet-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-sheet-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* a sheet of paper lifting into place: shared by the preface, the Reading Room and the 404 */
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

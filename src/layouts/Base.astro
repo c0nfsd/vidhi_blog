@@ -42,7 +42,32 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500&family=Noto+Serif+Devanagari:wght@400;500;600&family=Tiro+Devanagari+Hindi&display=swap"
     />
+    {/* Reading Room: hold the first paint until the entry's heading is fully parsed, so a page
+        transition can grow the clicked Contents card into it */}
+    {skipTo === '#entry' && <link rel="expect" href="#entry-text" blocking="render" />}
     <slot name="head" />
+    <script is:inline>
+      // Page transitions: the header stays put between pages, but only when it's on screen.
+      // Scrolled out of view, it would otherwise slide in from above.
+      addEventListener('pageswap', (e) => {
+        const h = document.querySelector('.site-header');
+        if (e.viewTransition && h && h.getBoundingClientRect().bottom < 0) h.style.viewTransitionName = 'none';
+      });
+      // A Contents card that was clicked grows into this entry's heading (title into title).
+      addEventListener('pagereveal', (e) => {
+        let want = null;
+        try {
+          want = sessionStorage.getItem('vidhi:morph');
+          sessionStorage.removeItem('vidhi:morph');
+        } catch {}
+        const sheet = document.getElementById('entry');
+        const head = document.getElementById('entry-head');
+        if (!e.viewTransition || !want || want !== location.pathname || !sheet || !head) return;
+        sheet.style.animation = 'none'; // the page fades in around the growing card instead
+        head.style.viewTransitionName = 'entry-sheet';
+        e.viewTransition.finished.finally(() => (head.style.viewTransitionName = ''));
+      });
+    </script>
   </head>
   <body>
     <a class="skip-link" href={skipTo}>Skip to content</a>

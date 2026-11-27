@@ -282,13 +282,7 @@
   font-family: var(--r-font);
   font-size: var(--r-size);
   line-height: var(--r-leading);
-  animation: page-lift 0.7s var(--ease) both;
-}
-@keyframes page-lift {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.985);
-  }
+  animation: page-rise 1.1s 0.08s var(--vt-in) both; /* defined in global.css */
 }
 .room[data-calm] .column {
   animation: none;

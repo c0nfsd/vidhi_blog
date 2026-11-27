@@ -42,7 +42,15 @@ const newest = chapters.at(-1);
       </div>
 
       <div class="sb-captions">
+        <button class="sb-jump to-contents" type="button" data-jump="contents" title="Turn back to the contents">
+          <span class="mini-book back" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="jump-label">back to contents</span>
+        </button>
         <p class="sb-caption" aria-live="polite" data-book-caption>{settings.subtitle}</p>
+        <button class="sb-jump to-latest" type="button" data-jump="latest" title="Turn to the newest blog">
+          <span class="jump-label">latest blog</span>
+          <span class="mini-book fwd" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
       </div>
     </div>
 

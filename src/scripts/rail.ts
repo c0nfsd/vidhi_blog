@@ -113,7 +113,20 @@ if (rail && track) {
       goToRail(e);
     });
   }
-  if (location.hash === '#contents') requestAnimationFrame(() => scrollTo({ top: railTop() }));
+  // Arriving at /#contents opens on the Contents — unless this is Back/Forward, where the
+  // browser puts you back where you were (e.g. on the card you'd opened).
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (location.hash === '#contents' && nav?.type !== 'back_forward') {
+    requestAnimationFrame(() => scrollTo({ top: railTop() }));
+  }
+
+  // On the home page, "Vidhi" in the header glides back up to the book rather than reloading.
+  document.querySelector<HTMLAnchorElement>('.site-header .brand')?.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    history.replaceState(null, '', location.pathname);
+  });
 
   rail.querySelector('[data-rail-top]')?.addEventListener('click', (e) => {
     e.preventDefault();
@@ -122,12 +135,32 @@ if (rail && track) {
   });
 
   /* Keyboard: Tab brings an off-screen card into view; ← → step along the row. */
+  // Only for keyboard focus: a mouse press also focuses the card, and moving the row then would
+  // slide the card out from under the pointer before the click lands.
   rail.addEventListener('focusin', (e) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>('.rail-card, .rail-outro a');
-    if (!card) return;
+    if (!card || !card.matches(':focus-visible')) return;
     const item = card.closest<HTMLElement>('.rail-card, .rail-outro')!;
+    const left = item.offsetLeft - x;
+    if (left >= 24 && left + item.offsetWidth <= innerWidth - 24) return; // already in view
     const want = clamp(item.offsetLeft - innerWidth * 0.3, 0, travel);
-    if (Math.abs(want - x) > 4) scrollTo({ top: railTop() + want });
+    scrollTo({ top: railTop() + want, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+
+  /* Opening a card: the card itself grows into the entry's page (a shared page transition,
+     picked up by the Reading Room in Base.astro). */
+  track.addEventListener('click', (e) => {
+    const card = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.rail-card');
+    if (!card || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
+    card.style.viewTransitionName = 'entry-sheet';
+    try {
+      sessionStorage.setItem('vidhi:morph', new URL(card.href).pathname);
+    } catch {}
+  });
+  // coming back (Back button): no card should still claim the shared name
+  addEventListener('pageshow', () => {
+    for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
   });
 
   const pinned = () => {

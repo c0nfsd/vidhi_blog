@@ -18,6 +18,9 @@ const nextBtn = document.querySelector<HTMLButtonElement>('[data-next]')!;
 const pages = [...document.querySelectorAll<HTMLElement>('[data-source] .page')];
 const total = pages.length;
 const newestPage = Number(book.dataset.newest) || 0;
+const contentsPages = pages.flatMap((p, i) => (p.classList.contains('pg-contents') ? [i] : []));
+const jumpContents = document.querySelector<HTMLButtonElement>('[data-jump="contents"]');
+const jumpLatest = document.querySelector<HTMLButtonElement>('[data-jump="latest"]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrow = matchMedia('(max-width: 640px)');
 
@@ -81,6 +84,16 @@ let captionTimer = 0;
 function onView(instant = false) {
   prevBtn.disabled = view <= 0;
   nextBtn.disabled = view >= viewCount() - 1;
+  // the quick jumps step aside when you're already there
+  const shown = mode === 'spread' ? [view * 2, view * 2 + 1] : [view];
+  const here = (jump: HTMLButtonElement | null, yes: boolean) => {
+    if (!jump) return;
+    jump.classList.toggle('is-here', yes);
+    jump.tabIndex = yes ? -1 : 0;
+    jump.setAttribute('aria-hidden', String(yes));
+  };
+  here(jumpContents, shown.some((p) => contentsPages.includes(p)));
+  here(jumpLatest, shown.includes(newestPage));
   const first = pages[firstPageOf(view)];
   const text = first?.dataset.caption ?? '';
   const href = first?.dataset.href;
@@ -90,6 +103,7 @@ function onView(instant = false) {
       const a = document.createElement('a');
       a.href = href;
       a.textContent = num ? `No. ${num} · ${text}` : text;
+      a.title = a.textContent; // the full title, when the caption is cut short
       captionEl.replaceChildren(a);
     } else captionEl.textContent = text;
     captionEl.classList.remove('fade');
@@ -313,6 +327,21 @@ function jumpToPage(pageIndex: number) {
 }
 
 /* ---------------- input ---------------- */
+// Quick jumps: riffle back to the contents, or on to the latest entry.
+for (const [btn, page] of [
+  [jumpContents, contentsPages[0]],
+  [jumpLatest, newestPage],
+] as const) {
+  if (!btn || page == null || page < 0) continue;
+  btn.addEventListener('click', async () => {
+    if (introPlaying) cancelled = true;
+    btn.classList.add('go');
+    jumpToPage(page);
+    await sleep(700);
+    btn.classList.remove('go');
+  });
+}
+
 prevBtn.addEventListener('click', () => void run(() => turn(view - 1)));
 nextBtn.addEventListener('click', () => void run(() => turn(view + 1)));
 
@@ -423,8 +452,10 @@ captionEl.addEventListener('click', (e) => {
   open(a.getAttribute('href')!);
 });
 
+/** Leave the book for another page (an entry, the preface…): the book eases away first, and
+ *  coming back opens it where you left it. Off-site links just go. */
 function open(href: string) {
-  if (!href.startsWith('/read/')) {
+  if (!href.startsWith('/')) {
     location.href = href;
     return;
   }
