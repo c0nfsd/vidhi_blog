@@ -7,8 +7,8 @@ import keystatic from '@keystatic/astro';
 const isDev = process.argv.includes('dev');
 
 export default defineConfig({
-  // TODO: replace with the real domain once bought.
-  site: 'https://vidhi.example.com',
+  // The live address (Vercel). Change this if a custom domain is added.
+  site: 'https://vidhi-blog.vercel.app',
   // 'ignore' so the Writing Desk's API routes (/api/keystatic/...) keep working.
   trailingSlash: 'ignore',
   integrations: [
