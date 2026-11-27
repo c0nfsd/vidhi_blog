@@ -104,12 +104,13 @@ let i = 0;
         <p class="caps" data-outro data-newest={`where it began · ${first}`} data-oldest={`up to now · ${last}`}>where it began · {first}</p>
         <p class="outro-line">More to come.</p>
         <nav aria-label="More">
-          <a href="/preface/">preface</a>
+          <a href="#contents">← back to the beginning</a>
           <a href="#top" data-rail-top>back to the book ↑</a>
         </nav>
       </div>
     </div>
 
+    <p class="rail-pull caps" aria-hidden="true">↑ keep scrolling up for the book</p>
     <div class="rail-progress" aria-hidden="true"><span></span></div>
   </div>
 </section>
@@ -457,6 +458,25 @@ let i = 0;
     color: var(--blue);
   }
 
+  /* the magnetic start: a cue that fades in while you pull up past the first card */
+  .rail-track {
+    transition: translate 0.5s var(--ease);
+  }
+  .rail-pull {
+    position: absolute;
+    left: 50%;
+    top: 64px;
+    margin: 0;
+    font-size: 0.62rem;
+    color: var(--ink-soft);
+    transform: translate(-50%, calc((1 - var(--pull, 0)) * 8px));
+    opacity: var(--pull, 0);
+    transition:
+      opacity 0.35s var(--ease),
+      transform 0.35s var(--ease);
+    pointer-events: none;
+    white-space: nowrap;
+  }
   .rail-progress {
     height: 1px;
     margin: 0 var(--gutter) 26px;

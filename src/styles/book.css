@@ -1183,3 +1183,9 @@
 .hero .hero-down {
   opacity: calc(0.75 - var(--exit, 0) * 2);
 }
+
+/* The home page never scrolls sideways, and the pinned Contents shouldn't bounce at its end:
+   no rubber-banding, no swipe-to-go-back while the row is being swiped. */
+html:has(.rail) {
+  overscroll-behavior: none;
+}

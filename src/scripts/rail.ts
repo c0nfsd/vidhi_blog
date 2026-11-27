@@ -5,6 +5,8 @@
  * and its inner panel is pinned (position: sticky). Scrolling down through it slides the row
  * left by exactly the distance scrolled, eased a little so it glides.
  */
+import { Magnet, type Phase } from './magnet';
+
 const rail = document.querySelector<HTMLElement>('[data-rail]');
 const track = rail?.querySelector<HTMLElement>('[data-rail-track]');
 
@@ -16,6 +18,7 @@ if (rail && track) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let travel = 0; // how far the row moves, in px
+  let lastY = scrollY; // scroll position at the previous scroll event
   let x = 0; // where the row is drawn now
   let target = 0; // where the scroll position says it should be
   let ticking = false;
@@ -85,6 +88,7 @@ if (rail && track) {
   }
 
   function onScroll() {
+    catchOvershoot();
     read();
     if (!ticking) {
       ticking = true;
@@ -128,18 +132,92 @@ if (rail && track) {
 
   const pinned = () => {
     const r = rail.getBoundingClientRect();
-    return r.top <= 1 && r.bottom >= innerHeight - 1;
+    return r.top <= 2 && r.bottom >= innerHeight - 2;
   };
-  /* Trackpads: a sideways swipe moves the row just like scrolling down does. */
+  /* The magnetic start: what an upward scroll does at the first card is decided in magnet.ts
+     (tested in magnet.test.ts). In short: arriving stops there; a deliberate, continued scroll
+     stretches the row, shows a cue and then lets go to the book; a single hard flick or spin
+     never does; after the cue, a second separate scroll lets go at once. */
+  const magnet = new Magnet();
+  let wheelUpAt = 0; // the last upward wheel or trackpad scroll
+  let releasing = false; // on the way back to the book, let everything through
+  let releaseTimer = 0;
+  let watching = 0;
+
+  const showPull = (stretch: number, cue: number) => {
+    track.style.translate = stretch ? `${(Math.sqrt(stretch) * 70).toFixed(1)}px 0` : '';
+    rail.style.setProperty('--pull', cue.toFixed(3));
+  };
+  // Keep the stretch and cue in step with the magnet until they settle back to nothing.
+  const watch = () => {
+    clearTimeout(watching);
+    const { stretch, cue } = magnet.look(performance.now());
+    showPull(stretch, cue);
+    if (stretch || cue) watching = window.setTimeout(watch, 90);
+  };
+  const land = (start: number) => scrollTo(0, start);
+  const release = () => {
+    releasing = true;
+    clearTimeout(releaseTimer);
+    releaseTimer = window.setTimeout(() => (releasing = false), 1600);
+    watch();
+    scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); // back to the book
+  };
+
+  addEventListener(
+    'wheel',
+    (e) => {
+      if (e.deltaY >= 0 || Math.abs(e.deltaY) < Math.abs(e.deltaX) || e.ctrlKey) return;
+      const now = performance.now();
+      wheelUpAt = now;
+      if (releasing) return;
+      const start = railTop();
+      if (scrollY < start - 1 || scrollY > start + travel + 1) return; // not in the row
+      const dy = -e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
+      const phase: Phase = scrollY > start + 0.5 ? (scrollY - dy >= start ? 'inside' : 'arrive') : 'edge';
+      const action = magnet.up(now, dy, phase);
+      if (action === 'pass') return;
+      e.preventDefault();
+      if (action === 'land') land(start);
+      else if (action === 'release') release();
+      watch();
+    },
+    { passive: false },
+  );
+
+  /* Fast mouse wheels: the browser glides each notch and stacks the next onto it, so a spin
+     can sail past the first card even though no single notch did. Catch it on the scroll. */
+  function catchOvershoot() {
+    const start = railTop();
+    if (!releasing && lastY >= start - 0.5 && scrollY < start - 0.5 && performance.now() - wheelUpAt < 450) {
+      land(start);
+      magnet.arrived(performance.now());
+    }
+    if (releasing && scrollY < start - innerHeight * 0.7) releasing = false;
+    if (scrollY > start + 40 && rail!.style.getPropertyValue('--pull') !== '0.000') {
+      magnet.reset(); // scrolled on into the row: forget the cue
+      watch();
+    }
+    lastY = scrollY;
+  }
+
+  /* Trackpads: a sideways swipe moves the row just like scrolling down does.
+     While the row is on screen every sideways swipe is ours, right up to (and past) either end:
+     handing the leftovers to the browser makes the page rubber-band sideways or start a
+     back/forward swipe, which jolts the pinned bar. */
   rail.addEventListener(
     'wheel',
     (e) => {
-      if (!pinned() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      const px = e.deltaX * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerWidth : 1);
-      // At either end, let the swipe go on to the browser.
-      if ((px < 0 && target <= 0) || (px > 0 && target >= travel)) return;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // mostly vertical: the browser scrolls
+      const into = scrollY - railTop();
+      if (into < -innerHeight * 0.6 || into > travel + 2) return; // the row is barely on screen
       e.preventDefault();
-      scrollBy(0, px);
+      const px = e.deltaX * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerWidth : 1);
+      // A sideways swipe stays inside the row: it stops at the first card and at the end
+      // (it can still pull the row in from just above).
+      const start = railTop();
+      const next = clamp(scrollY + px, Math.min(scrollY, start), start + travel);
+      if (next !== scrollY) scrollTo(0, next);
     },
     { passive: false },
   );
