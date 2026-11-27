@@ -89,13 +89,6 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
       <footer class="chapter-foot">
         <div class="seal-rule" aria-hidden="true"><span></span></div>
 
-        <div class="cite">
-          <p class="caps">Cite this entry</p>
-          <button type="button" class="cite-btn" data-cite={`${settings.author}, “${d.title}”, ${chapter.citation}`}>
-            <span class="cite-text">{chapter.citation}</span>
-            <span class="caps cite-copy">Copy</span>
-          </button>
-        </div>
 
         {
           d.tags.length > 0 && (

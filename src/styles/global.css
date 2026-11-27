@@ -54,6 +54,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  /* no rubber-band bounce at the top or the end of a page */
+  overscroll-behavior-y: none;
 }
 
 body {

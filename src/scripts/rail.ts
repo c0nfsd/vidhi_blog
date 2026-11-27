@@ -120,14 +120,6 @@ if (rail && track) {
     requestAnimationFrame(() => scrollTo({ top: railTop() }));
   }
 
-  // On the home page, "Vidhi" in the header glides back up to the book rather than reloading.
-  document.querySelector<HTMLAnchorElement>('.site-header .brand')?.addEventListener('click', (e) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-    history.replaceState(null, '', location.pathname);
-  });
-
   rail.querySelector('[data-rail-top]')?.addEventListener('click', (e) => {
     e.preventDefault();
     scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -338,6 +330,20 @@ if (rail && track) {
     filterTag(startTag);
     requestAnimationFrame(() => scrollTo({ top: railTop() }));
   }
+  // Home (the header's house): back to how the page first opens — at the top, the Contents
+  // unfiltered and newest first.
+  window.addEventListener('vidhi:home', () => {
+    history.replaceState(null, '', '/');
+    scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    // rearrange once the row is out of sight
+    const reset = () => {
+      if (!tagBox.hidden) filterTag('');
+      if (rail!.querySelector('[data-sort="newest"]')?.getAttribute('aria-pressed') !== 'true') sortBy('newest');
+    };
+    const t0 = performance.now();
+    const wait = () => (!atRail() || performance.now() - t0 > 2000 ? reset() : requestAnimationFrame(wait));
+    requestAnimationFrame(wait);
+  });
   rail.querySelector('[data-tag-clear]')!.addEventListener('click', () => {
     history.replaceState(null, '', `${location.pathname}#contents`);
     filterTag('');

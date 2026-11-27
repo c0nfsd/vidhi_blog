@@ -485,25 +485,10 @@ window.addEventListener('hashchange', () => {
 });
 
 /* ---------------- first open ---------------- */
-async function start() {
-  const returnPage = session('vidhi:returnPage');
-  session('vidhi:returnPage', null);
-  const direct = returnPage != null ? Number(returnPage) : parseHash();
-  const target = viewOfPage(newestPage); // always open on the newest chapter
-
-  if (direct != null) {
-    render(viewOfPage(direct));
-    book.classList.remove('is-loading');
-    return;
-  }
-  if (session('vidhi:riffled') || reduceMotion || location.hash === '#contents') {
-    render(target);
-    book.classList.remove('is-loading');
-    return;
-  }
-  session('vidhi:riffled', '1');
-
-  // Open on the first spread, blurred like a book coming into focus, then thumb through.
+// The opening: the first spread, blurred like a book coming into focus, then a thumb through
+// to the newest chapter.
+async function intro() {
+  const target = viewOfPage(newestPage);
   render(0);
   book.style.setProperty('--intro-blur', '12px');
   book.classList.add('is-intro');
@@ -512,9 +497,62 @@ async function start() {
   cancelled = false;
   introPlaying = true;
   await sleep(380);
-  await run(() => riffle(target, { intro: true }));
+  await riffle(target, { intro: true });
   introPlaying = false;
   book.classList.remove('is-intro');
 }
+
+async function start() {
+  const fresh = session('vidhi:fresh'); // the header's home button: start over
+  session('vidhi:fresh', null);
+  const returnPage = session('vidhi:returnPage');
+  session('vidhi:returnPage', null);
+  const direct = fresh ? null : returnPage != null ? Number(returnPage) : parseHash();
+  const target = viewOfPage(newestPage); // always open on the newest chapter
+
+  if (direct != null) {
+    render(viewOfPage(direct));
+    book.classList.remove('is-loading');
+    return;
+  }
+  if (!fresh && (session('vidhi:riffled') || reduceMotion || location.hash === '#contents')) {
+    render(target);
+    book.classList.remove('is-loading');
+    return;
+  }
+  session('vidhi:riffled', '1');
+  if (reduceMotion) {
+    render(target);
+    book.classList.remove('is-loading');
+    return;
+  }
+  await run(intro);
+}
+
+/** Wait for a smooth scroll back to the top to finish (or give up after a while). */
+function reachTop(limit = 1600): Promise<void> {
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const check = () => (scrollY < 4 || performance.now() - t0 > limit ? done() : requestAnimationFrame(check));
+    check();
+  });
+}
+
+// Home, pressed while already here: glide up, let the book fade, and open it afresh.
+window.addEventListener('vidhi:home', async () => {
+  session('vidhi:fresh', null);
+  if (introPlaying) return; // it's already opening
+  cancelled = true; // stop any long jump in progress
+  await reachTop();
+  if (reduceMotion) {
+    render(viewOfPage(newestPage));
+    return;
+  }
+  await run(async () => {
+    book.classList.add('is-loading');
+    await sleep(520);
+    await intro();
+  });
+});
 
 void start();

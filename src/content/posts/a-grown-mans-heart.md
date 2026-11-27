@@ -22,4 +22,4 @@ He holds his breath helplessly, forgetting that mere inhalation would end this s
 
 How truly unfortunate.\
 Such is the tragedy.\
-Such is a man's heart.\
+Such is a man's heart.

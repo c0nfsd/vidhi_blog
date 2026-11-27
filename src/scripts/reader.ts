@@ -175,11 +175,55 @@ function onScroll() {
     const mid = window.innerHeight * 0.45;
     anchors.forEach((el, i) => tickBtns[i]?.classList.toggle('read', el.getBoundingClientRect().top < mid));
     room.classList.toggle('scrolled', window.scrollY > 80);
+    updateBar();
     updateFocus();
   });
 }
 window.addEventListener('scroll', onScroll, { passive: true });
 window.addEventListener('resize', onScroll);
+
+/* ---------------- the bar: away while reading, back when you reach for it ---------------- */
+let lastY = window.scrollY;
+let upRun = 0; // how far you've scrolled back up, in one go
+let downRun = 0; // how far you've scrolled down, in one go
+let lastMove = 0;
+let pointerAtTop = false;
+function updateBar() {
+  const y = window.scrollY;
+  const dy = y - lastY;
+  lastY = y;
+  const now = performance.now();
+  if (now - lastMove > 400) upRun = downRun = 0; // a pause starts a fresh movement
+  lastMove = now;
+  upRun = dy < 0 ? upRun - dy : 0;
+  downRun = dy > 0 ? downRun + dy : 0;
+  const atTop = y < 160; // the glass bar stays with the title until you're into the text
+  let away = room.classList.contains('bar-away');
+  if (atTop || !panel.hidden) away = false;
+  else if (downRun > 60) away = true; // settled into reading (a small nudge doesn't hide it)
+  else if (upRun > 48) away = false; // a deliberate scroll back up
+  room.classList.toggle('bar-away', away);
+}
+// Tabbing into the bar brings it into view.
+$('.room-bar')!.addEventListener('focusin', (e) => {
+  if ((e.target as HTMLElement).matches(':focus-visible')) {
+    room.classList.remove('bar-away');
+    downRun = 0;
+  }
+});
+// Pointing at the top edge brings it back (desktop). It doesn't pin it: scrolling on to read
+// lets it go again, wherever the pointer rests.
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const near = e.clientY < 72;
+    if (near === pointerAtTop) return;
+    pointerAtTop = near;
+    if (near) room.classList.remove('bar-away');
+  },
+  { passive: true },
+);
 
 /* ---------------- focus mode ---------------- */
 function updateFocus() {
@@ -200,16 +244,5 @@ function updateFocus() {
   }
   blocks.forEach((b) => b.classList.toggle('in-focus', b === best));
 }
-
-/* ---------------- citation ---------------- */
-const cite = $<HTMLButtonElement>('[data-cite]');
-cite?.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(cite.dataset.cite!);
-    toast('Citation copied');
-  } catch {
-    prompt('Copy this citation', cite.dataset.cite!);
-  }
-});
 
 onScroll();
