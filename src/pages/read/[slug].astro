@@ -22,7 +22,7 @@ const titleLang = /\p{Script=Devanagari}/u.test(d.title) ? 'hi' : 'en';
 const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
 ---
 
-<Base title={d.title} description={chapter.firstLine || settings.subtitle} bare ghost={false} image={d.cover ?? undefined}>
+<Base title={d.title} description={chapter.firstLine || settings.subtitle} bare ghost={false} image={d.cover ?? undefined} skipTo="#entry">
   <div
     id="room"
     class="room"
@@ -64,7 +64,7 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
     </div>
     <div class="top-progress" aria-hidden="true"><div></div></div>
 
-    <article class={`column is-${d.type}`} lang={bodyLang}>
+    <article id="entry" tabindex="-1" class={`column is-${d.type}`} lang={bodyLang}>
 
       <header class="chapter-head">
         {d.lang === 'hi' && (

@@ -10,10 +10,12 @@ interface Props {
   bare?: boolean;
   ghost?: string | false;
   image?: string;
+  /** Where "Skip to content" goes (the Reading Room skips straight to the text). */
+  skipTo?: string;
 }
 
 const settings = await getSettings();
-const { title, description = settings.subtitle, bare = false, ghost = settings.title, image } = Astro.props;
+const { title, description = settings.subtitle, bare = false, ghost = settings.title, image, skipTo = '#main' } = Astro.props;
 const pageTitle = title ? `${title} · ${settings.title}` : `${settings.title} — ${settings.subtitle}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -43,10 +45,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <slot name="head" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href={skipTo}>Skip to content</a>
     {ghost && <p class="ghost-title" aria-hidden="true">{ghost}</p>}
     {!bare && <Header title={settings.title} />}
-    <main id="main">
+    <main id="main" tabindex="-1">
       <slot />
     </main>
   </body>
