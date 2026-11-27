@@ -277,6 +277,10 @@ async function run(task: () => Promise<void>) {
 
 /* ---------------- riffles (the intro, and long jumps) ---------------- */
 let cancelled = false;
+// While the opening riffle plays, the first click or key press only skips it — it doesn't also
+// turn the page (which used to carry readers one spread past the newest entry).
+let introPlaying = false;
+let swallowClick = false;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function riffle(target: number, { intro = false } = {}) {
@@ -289,7 +293,7 @@ async function riffle(target: number, { intro = false } = {}) {
   const steps = Math.min(intro ? 10 : 4, distance - 1);
   const stops: number[] = [];
   for (let i = 1; i <= steps; i++) stops.push(Math.round(from + ((target - from) * i) / (steps + 1)));
-  cancelled = false;
+  if (!intro) cancelled = false; // the intro keeps a skip that arrived before it started
 
   for (let i = 0; i < stops.length; i++) {
     if (cancelled) break;
@@ -315,6 +319,10 @@ nextBtn.addEventListener('click', () => void run(() => turn(view + 1)));
 
 document.addEventListener('keydown', (e) => {
   if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+  if (introPlaying) {
+    cancelled = true; // any key just skips the intro
+    return;
+  }
   if (e.key === 'ArrowRight') void run(() => turn(view + 1));
   else if (e.key === 'ArrowLeft') void run(() => turn(view - 1));
   else if (e.key === 'Home') jumpToPage(0);
@@ -337,6 +345,7 @@ book.addEventListener('pointerdown', (e) => {
   downX = e.clientX;
   downY = e.clientY;
   cancelled = true;
+  if (introPlaying) swallowClick = true;
 });
 book.addEventListener('pointerup', (e) => {
   const dx = e.clientX - downX;
@@ -348,6 +357,11 @@ book.addEventListener('pointerup', (e) => {
 
 // Clicking the book: links open chapters, contents lines jump, otherwise left half = back, right half = forward.
 book.addEventListener('click', (e) => {
+  if (swallowClick) {
+    swallowClick = false;
+    e.preventDefault();
+    return;
+  }
   if (swiped) {
     swiped = false;
     return;
@@ -471,8 +485,11 @@ async function start() {
   book.classList.add('is-intro');
   void book.offsetWidth;
   book.classList.remove('is-loading');
+  cancelled = false;
+  introPlaying = true;
   await sleep(380);
   await run(() => riffle(target, { intro: true }));
+  introPlaying = false;
   book.classList.remove('is-intro');
 }
 
