@@ -78,9 +78,17 @@ function makeExcerpt(body: string, type: string): string[] {
  * Printed page number = index + 1, so the Contents and the book always agree.
  * ------------------------------------------------------------------ */
 
-export const CONTENTS_LINES_PER_PAGE = 15;
+/* How many lines fit on a Contents page, worked out from the page's own measurements (in
+   book.css, all in % of the page height, cqh): keep these numbers and the CSS in step.
+     .contents      padding 8cqh top, 11cqh bottom
+     .contents h2   12cqh tall + 2cqh below (first page only)
+     .c-row         5.1cqh (one line); .c-year is two lines */
+const PAGE_ROOM = 100 - 8 - 11;
+const HEADING = 12 + 2;
+const LINE = 5.1;
+export const CONTENTS_LINES_PER_PAGE = Math.floor(PAGE_ROOM / LINE); // 15
 /** The first Contents page also carries the heading, so it holds fewer lines. */
-const CONTENTS_FIRST_PAGE_LINES = 11;
+const CONTENTS_FIRST_PAGE_LINES = Math.floor((PAGE_ROOM - HEADING) / LINE); // 13
 const CONTENTS_START = 2;
 
 export type ContentsEntry =

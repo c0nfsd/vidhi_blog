@@ -425,9 +425,10 @@
   inset: 0;
   padding: 8cqh 9cqw 11cqh;
 }
+/* the heading's height and margin are counted in src/lib/book.ts (Contents lines per page) */
 .contents h2 {
-  margin: 0 0 3cqh;
-  height: 15cqh;
+  margin: 0 0 2cqh;
+  height: 12cqh;
   display: flex;
   align-items: flex-end;
   justify-content: center;
