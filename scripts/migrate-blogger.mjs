@@ -245,7 +245,7 @@ for (const e of entries) {
 }
 
 // Blogger's own archive/label URLs → sensible new homes
-redirects.push('/search/label/* /shelf/ 301', '/search /shelf/ 301', '/p/* / 301');
+redirects.push('/search/label/* /?tag=:splat#contents 301', '/search /#contents 301', '/p/* / 301');
 await fs.mkdir(path.join(ROOT, 'public'), { recursive: true });
 await fs.writeFile(path.join(ROOT, 'public', '_redirects'), redirects.join('\n') + '\n');
 await fs.writeFile(path.join(ROOT, 'scripts', 'migration-report.json'), JSON.stringify(report, null, 2) + '\n');

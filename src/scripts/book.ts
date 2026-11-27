@@ -18,7 +18,6 @@ const nextBtn = document.querySelector<HTMLButtonElement>('[data-next]')!;
 const pages = [...document.querySelectorAll<HTMLElement>('[data-source] .page')];
 const total = pages.length;
 const newestPage = Number(book.dataset.newest) || 0;
-const contentsPage = pages.findIndex((p) => p.classList.contains('pg-contents'));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrow = matchMedia('(max-width: 640px)');
 
@@ -323,6 +322,7 @@ document.addEventListener('keydown', (e) => {
     cancelled = true; // any key just skips the intro
     return;
   }
+  if (hero.getBoundingClientRect().bottom < innerHeight * 0.5) return; // scrolled down to the contents
   if (e.key === 'ArrowRight') void run(() => turn(view + 1));
   else if (e.key === 'ArrowLeft') void run(() => turn(view - 1));
   else if (e.key === 'Home') jumpToPage(0);
@@ -330,12 +330,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 
-// The header's "contents" opens the book at its contents.
-document.querySelector<HTMLAnchorElement>('.site-header a[href="/contents/"]')?.addEventListener('click', (e) => {
-  if (contentsPage < 0 || e.metaKey || e.ctrlKey) return;
-  e.preventDefault();
-  jumpToPage(contentsPage);
-});
 
 // Touch: swipe to turn. Any press also cuts the intro short.
 let downX = 0;
@@ -452,7 +446,6 @@ narrow.addEventListener('change', () => {
 function parseHash(): number | null {
   const m = location.hash.match(/^#p?(\d+)$/);
   if (m) return Math.min(total - 1, Math.max(0, Number(m[1]) - 1)); // #12 = printed page 12
-  if (location.hash === '#contents' && contentsPage >= 0) return contentsPage;
   return null;
 }
 window.addEventListener('hashchange', () => {
@@ -472,7 +465,7 @@ async function start() {
     book.classList.remove('is-loading');
     return;
   }
-  if (session('vidhi:riffled') || reduceMotion) {
+  if (session('vidhi:riffled') || reduceMotion || location.hash === '#contents') {
     render(target);
     book.classList.remove('is-loading');
     return;

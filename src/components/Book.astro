@@ -4,7 +4,6 @@
  * Page i prints folio i + 1; spreads are [2s, 2s + 1].
  */
 import { getBook, getSettings, formatDate, formatMonth, formatMonthYear, type BookPage } from '../lib/book';
-import { TYPES } from '../lib/options';
 
 const settings = await getSettings();
 const { pages, chapters } = await getBook();
@@ -128,19 +127,14 @@ function caption(p: BookPage): string {
             (() => {
               const c = p.chapter;
               const d = c.post.data;
-              const form = TYPES.find((t) => t.value === d.type)?.label ?? 'Essay';
               return (
                 <div class="ch-left">
                   {c.isNew && <span class="new-tab">new</span>}
-                  <p class="kick ch-part">
-                    {form}
-                    {d.lang === 'hi' && (
-                      <>
-                        {' · '}
-                        <span lang="hi">हिन्दी</span>
-                      </>
-                    )}
-                  </p>
+                  {d.lang === 'hi' && (
+                    <p class="kick ch-part">
+                      <span lang="hi">हिन्दी</span>
+                    </p>
+                  )}
                   <p class="ch-num">
                     <span class="kick">No.</span>
                     {c.number}
@@ -218,7 +212,6 @@ function caption(p: BookPage): string {
                 <button type="button" class="link-btn" data-goto={pages.findIndex((x) => x.kind === 'contents')}>
                   contents
                 </button>
-                <a href="/shelf/">the shelf</a>
                 <a href="/preface/">preface</a>
               </p>
             </div>

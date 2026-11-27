@@ -1171,3 +1171,15 @@
 .sb-book[data-mode='single'] .sb-under {
   border-radius: 7px;
 }
+
+/* scrolling down to the contents: the book eases back as the row of cards arrives */
+.hero .sb-wrap,
+.hero .hero-name,
+.hero .hero-kicker {
+  transform-origin: 50% 30%;
+  transform: translateY(calc(var(--exit, 0) * 6vh)) scale(calc(1 - var(--exit, 0) * 0.08));
+  opacity: calc(1 - var(--exit, 0) * 0.75);
+}
+.hero .hero-down {
+  opacity: calc(0.75 - var(--exit, 0) * 2);
+}

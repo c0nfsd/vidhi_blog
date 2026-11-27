@@ -3,7 +3,6 @@ import Base from '../../layouts/Base.astro';
 import ReaderPanel from '../../components/ReaderPanel.astro';
 import { render } from 'astro:content';
 import { getChapters, getSettings, formatDate, formatMonthYear } from '../../lib/book';
-import { TYPES } from '../../lib/options';
 import '../../styles/reader.css';
 
 export async function getStaticPaths() {
@@ -19,7 +18,6 @@ const settings = await getSettings();
 const { post } = chapter;
 const d = post.data;
 const { Content } = await render(post);
-const typeLabel = TYPES.find((t) => t.value === d.type)?.label ?? 'Essay';
 const titleLang = /\p{Script=Devanagari}/u.test(d.title) ? 'hi' : 'en';
 const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
 ---
@@ -69,15 +67,11 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
     <article class={`column is-${d.type}`} lang={bodyLang}>
 
       <header class="chapter-head">
-        <p class="caps">
-          {typeLabel}
-          {d.lang === 'hi' && (
-            <>
-              <span aria-hidden="true"> · </span>
-              <span lang="hi">हिन्दी</span>
-            </>
-          )}
-        </p>
+        {d.lang === 'hi' && (
+          <p class="caps">
+            <span lang="hi">हिन्दी</span>
+          </p>
+        )}
         <h1 lang={titleLang}>{d.title}</h1>
         <p class="caps meta" data-meta>
           <time datetime={d.date.toISOString().slice(0, 10)}>{formatDate(d.date)}</time>
@@ -108,7 +102,7 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
             <ul class="tags" aria-label="Subjects">
               {d.tags.map((t) => (
                 <li>
-                  <a href={`/shelf/?tag=${encodeURIComponent(t)}`}>{t}</a>
+                  <a href={`/?tag=${encodeURIComponent(t)}#contents`}>{t}</a>
                 </li>
               ))}
             </ul>

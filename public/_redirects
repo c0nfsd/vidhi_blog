@@ -23,6 +23,6 @@
 /2022/10/evolution-of-indigenous-culture-in.html /read/evolution-of-indigenous-culture/ 301
 /2022/10/an-unreasonable-demand.html /read/an-unreasonable-demand/ 301
 /2022/10/an-interrogative-analysis.html /read/an-interrogative-analysis/ 301
-/search/label/* /shelf/ 301
-/search /shelf/ 301
+/search/label/* /?tag=:splat#contents 301
+/search /#contents 301
 /p/* / 301

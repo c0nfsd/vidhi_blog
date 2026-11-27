@@ -18,7 +18,12 @@ export default defineConfig({
     // It will be switched to GitHub mode (writing online at /desk) when the site is deployed.
     ...(isDev ? [keystatic()] : []),
   ],
-  redirects: isDev ? { '/desk': '/keystatic' } : {},
+  redirects: {
+    ...(isDev ? { '/desk': '/keystatic' } : {}),
+    // Contents now lives below the book on the home page.
+    '/contents': '/#contents',
+    '/shelf': '/#contents',
+  },
   markdown: {
     smartypants: true,
   },

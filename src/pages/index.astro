@@ -2,6 +2,7 @@
 /* Home: a sketchbook lying open on the desk. */
 import Base from '../layouts/Base.astro';
 import Book from '../components/Book.astro';
+import ContentsRail from '../components/ContentsRail.astro';
 import { getBook, getSettings } from '../lib/book';
 import '../styles/book.css';
 
@@ -11,10 +12,10 @@ const newest = chapters.at(-1);
 ---
 
 <Base ghost={false}>
-  <section class="hero" aria-label={`${settings.title}, a book of ${chapters.length} chapters`} data-stage>
+  <section class="hero" id="top" aria-label={`${settings.title}, a book of ${chapters.length} chapters`} data-stage>
     <p class="hero-kicker">Thoughts, kept in ink / for whoever wanders by</p>
     <h1 class="hero-name" aria-hidden="true">{settings.penName || settings.title}</h1>
-    <a class="visually-hidden" href="/shelf/">Skip the book: list of all chapters</a>
+    <a class="visually-hidden" href="#contents">Skip the book: list of all entries</a>
 
     <div class="sb-wrap">
 
@@ -45,12 +46,14 @@ const newest = chapters.at(-1);
       </div>
     </div>
 
-    <a class="hero-down" href="/shelf/" aria-label="Browse every chapter on the Shelf">
+    <a class="hero-down" href="#contents" aria-label="Scroll down to the contents">
       <svg viewBox="0 0 34 17" aria-hidden="true"><polyline points="2,2 17,10 32,2"></polyline><polyline points="2,8 17,16 32,8"></polyline></svg>
     </a>
 
     <Book />
   </section>
+
+  <ContentsRail />
 </Base>
 
 <script src="../scripts/book.ts"></script>
