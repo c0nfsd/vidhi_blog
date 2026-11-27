@@ -1,0 +1,145 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/2026/05/a-mans-heart.html",
+      "destination": "/read/a-grown-mans-heart/",
+      "permanent": true
+    },
+    {
+      "source": "/2025/08/civilisation-curious-peek-into.html",
+      "destination": "/read/civilisation-have-tos-and-want-tos/",
+      "permanent": true
+    },
+    {
+      "source": "/2025/12/life-in-nutshell.html",
+      "destination": "/read/life-in-a-nutshell/",
+      "permanent": true
+    },
+    {
+      "source": "/2025/06/see-you-tommorow.html",
+      "destination": "/read/see-you-tomorrow/",
+      "permanent": true
+    },
+    {
+      "source": "/2025/06/a-strange-smile.html",
+      "destination": "/read/a-strange-smile/",
+      "permanent": true
+    },
+    {
+      "source": "/2024/05/the-myth-of-choice.html",
+      "destination": "/read/the-myth-of-choice/",
+      "permanent": true
+    },
+    {
+      "source": "/2024/04/the-legend-of-iksha.html",
+      "destination": "/read/the-legend-of-iksha/",
+      "permanent": true
+    },
+    {
+      "source": "/2024/04/a-land-not-to-be-forgotten-what-does.html",
+      "destination": "/read/a-land-not-to-be-forgotten/",
+      "permanent": true
+    },
+    {
+      "source": "/2024/04/feelings-first-time-far.html",
+      "destination": "/read/first-time-far/",
+      "permanent": true
+    },
+    {
+      "source": "/2024/02/a-lovers-proposal-letter-desirable.html",
+      "destination": "/read/a-love-letter/",
+      "permanent": true
+    },
+    {
+      "source": "/2024/02/blog-post.html",
+      "destination": "/read/man-kalam-aur-soch/",
+      "permanent": true
+    },
+    {
+      "source": "/2024/02/omniscient-observers-observation.html",
+      "destination": "/read/omniscient-observers-observation/",
+      "permanent": true
+    },
+    {
+      "source": "/2023/12/love-and-its-forms.html",
+      "destination": "/read/love-and-its-forms/",
+      "permanent": true
+    },
+    {
+      "source": "/2023/12/blog-post.html",
+      "destination": "/read/kuch-baatein-shravan-nahin-karte/",
+      "permanent": true
+    },
+    {
+      "source": "/2023/07/blog-post.html",
+      "destination": "/read/prarthana/",
+      "permanent": true
+    },
+    {
+      "source": "/2023/05/blog-post.html",
+      "destination": "/read/prakriti-ki-vedna/",
+      "permanent": true
+    },
+    {
+      "source": "/2023/04/blog-post.html",
+      "destination": "/read/vo-priya-hai/",
+      "permanent": true
+    },
+    {
+      "source": "/2023/03/blog-post_23.html",
+      "destination": "/read/sva-khada-tirahe-par/",
+      "permanent": true
+    },
+    {
+      "source": "/2023/03/blog-post.html",
+      "destination": "/read/prakriya/",
+      "permanent": true
+    },
+    {
+      "source": "/2022/12/blog-post.html",
+      "destination": "/read/hai-prashn-tumse-he-yuva/",
+      "permanent": true
+    },
+    {
+      "source": "/2022/11/blog-post.html",
+      "destination": "/read/ek-drishtikon/",
+      "permanent": true
+    },
+    {
+      "source": "/2022/10/an-outlookfeminism-alienation-of.html",
+      "destination": "/read/an-outlook-feminism/",
+      "permanent": true
+    },
+    {
+      "source": "/2022/10/evolution-of-indigenous-culture-in.html",
+      "destination": "/read/evolution-of-indigenous-culture/",
+      "permanent": true
+    },
+    {
+      "source": "/2022/10/an-unreasonable-demand.html",
+      "destination": "/read/an-unreasonable-demand/",
+      "permanent": true
+    },
+    {
+      "source": "/2022/10/an-interrogative-analysis.html",
+      "destination": "/read/an-interrogative-analysis/",
+      "permanent": true
+    },
+    {
+      "source": "/search/label/:path*",
+      "destination": "/?tag=:path#contents",
+      "permanent": true
+    },
+    {
+      "source": "/search",
+      "destination": "/#contents",
+      "permanent": true
+    },
+    {
+      "source": "/p/:path*",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
+}

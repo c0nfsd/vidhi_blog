@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import TurndownService from 'turndown';
 import { JSDOM } from 'jsdom';
 import { TRANSCRIPTS } from './transcripts.mjs';
+import { writeVercelJson } from './vercel-redirects.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BLOG = 'https://wanderingheurist.blogspot.com';
@@ -248,6 +249,7 @@ for (const e of entries) {
 redirects.push('/search/label/* /?tag=:splat#contents 301', '/search /#contents 301', '/p/* / 301');
 await fs.mkdir(path.join(ROOT, 'public'), { recursive: true });
 await fs.writeFile(path.join(ROOT, 'public', '_redirects'), redirects.join('\n') + '\n');
+await writeVercelJson(redirects); // the same redirects, for Vercel
 await fs.writeFile(path.join(ROOT, 'scripts', 'migration-report.json'), JSON.stringify(report, null, 2) + '\n');
 
 const mismatched = report.migrated.filter((p) => Math.abs(p.sourceWords - p.markdownWords) > Math.max(3, p.sourceWords * 0.03));
