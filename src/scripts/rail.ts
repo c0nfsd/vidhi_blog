@@ -54,6 +54,7 @@ if (rail && track) {
   function draw() {
     track!.style.transform = `translate3d(${-x}px, 0, 0)`;
     rail!.style.setProperty('--p', travel ? (x / travel).toFixed(4) : '0');
+    rail!.dispatchEvent(new CustomEvent('rail:move', { detail: x })); // the cats walk along
     // The big years drift a little slower than the cards, like they sit further back.
     let current = '';
     for (const y of years) {
@@ -201,8 +202,15 @@ if (rail && track) {
       const dy = -e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
       const phase: Phase = scrollY > start + 0.5 ? (scrollY - dy >= start ? 'inside' : 'arrive') : 'edge';
       const action = magnet.up(now, dy, phase);
-      if (action === 'pass') return;
       e.preventDefault();
+      if (action === 'pass') {
+        // Move the page ourselves rather than letting the browser glide it: a glided notch
+        // stacks onto the one before and, on a fast scroll, sails past the first card — the
+        // whole panel slides down to show the book, then snaps back. Stepping exactly can't
+        // overshoot, and the row itself still glides (it eases after the scroll position).
+        scrollTo(0, Math.max(start, scrollY - dy));
+        return;
+      }
       if (action === 'land') land(start);
       else if (action === 'release') release();
       watch();
