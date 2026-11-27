@@ -35,7 +35,8 @@ const teaser = (c: (typeof chapters)[number]) => {
 /** Long or all-capitals titles are set smaller so they always fit their card. */
 const titleClass = (t: string) => [
   t.length > 110 ? 'is-longest' : t.length > 64 ? 'is-long' : '',
-  /[A-Z]/.test(t) && !/[a-z]/.test(t) ? 'is-caps' : '',
+  // set in capitals (a one-letter title like "A" isn't)
+  (t.match(/[A-Z]/g) ?? []).length >= 3 && !/[a-z]/.test(t) ? 'is-caps' : '',
 ];
 // A gentle, repeating stagger above and below the thread.
 const lift = [-14, 10, -4, 16, -10, 6];
@@ -89,10 +90,13 @@ let i = 0;
                 <span class:list={['rc-title', ...titleClass(c.post.data.title)]} lang={isHi(c.post.data.title) ? 'hi' : undefined}>
                   {c.post.data.title}
                 </span>
-                {teaser(c) && (
+                {teaser(c) ? (
                   <span class="rc-line" lang={c.post.data.lang === 'hi' ? 'hi' : undefined}>
                     {teaser(c)}
                   </span>
+                ) : (
+                  // an entry that is only a picture shows the picture
+                  c.image && <img class="rc-pic" src={c.image} alt="" loading="lazy" decoding="async" />
                 )}
               </a>
             ))}
@@ -394,6 +398,15 @@ let i = 0;
   }
   a.rail-card:hover .rc-title {
     color: var(--red-tape);
+  }
+  .rc-pic {
+    display: block;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 120px;
+    margin-top: 12px;
+    object-fit: cover;
+    border-radius: 3px;
   }
   .rc-line {
     min-height: 0;

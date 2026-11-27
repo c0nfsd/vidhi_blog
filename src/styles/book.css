@@ -627,6 +627,9 @@
   font-size: 6.6cqw;
   line-height: 1.12;
   text-wrap: balance;
+  /* a title that is one very long word breaks rather than running off the page */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

@@ -16,6 +16,11 @@ const captionEl = document.querySelector<HTMLElement>('[data-book-caption]')!;
 const prevBtn = document.querySelector<HTMLButtonElement>('[data-prev]')!;
 const nextBtn = document.querySelector<HTMLButtonElement>('[data-next]')!;
 const pages = [...document.querySelectorAll<HTMLElement>('[data-source] .page')];
+// "new" is decided when the site is built; take it down once the entry is a month old, even if
+// the site hasn't been rebuilt since.
+for (const tab of document.querySelectorAll<HTMLElement>('[data-source] [data-new-until]')) {
+  if (Number(tab.dataset.newUntil) < Date.now()) tab.remove();
+}
 const total = pages.length;
 const newestPage = Number(book.dataset.newest) || 0;
 const contentsPages = pages.flatMap((p, i) => (p.classList.contains('pg-contents') ? [i] : []));

@@ -129,7 +129,7 @@ function caption(p: BookPage): string {
               const d = c.post.data;
               return (
                 <div class="ch-left">
-                  {c.isNew && <span class="new-tab">new</span>}
+                  {c.isNew && <span class="new-tab" data-new-until={c.post.data.date.valueOf() + 30 * 864e5}>new</span>}
                   {d.lang === 'hi' && (
                     <p class="kick ch-part">
                       <span lang="hi">हिन्दी</span>

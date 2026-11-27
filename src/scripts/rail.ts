@@ -270,6 +270,14 @@ if (rail && track) {
   const groups = () => [...track.querySelectorAll<HTMLElement>('.rail-group')];
   const atRail = () => scrollY >= railTop() - 2;
 
+  let shownOrder: 'newest' | 'oldest' = 'newest';
+  let shownTag = '';
+  // The line under "Contents" says what's in the row and in which order.
+  function setIntro() {
+    const what = shownTag ? `Every entry on “${shownTag}”` : 'Every entry so far';
+    intro.textContent =
+      shownOrder === 'newest' ? `${what}, from the latest back to the first.` : `${what}, from the first to the latest.`;
+  }
   function sortBy(order: 'newest' | 'oldest') {
     const dir = order === 'newest' ? -1 : 1;
     const sorted = groups().sort((a, b) => dir * (Number(a.dataset.group) - Number(b.dataset.group)));
@@ -286,10 +294,8 @@ if (rail && track) {
     for (const b of rail!.querySelectorAll<HTMLButtonElement>('[data-sort]')) {
       b.setAttribute('aria-pressed', String(b.dataset.sort === order));
     }
-    intro.textContent =
-      order === 'newest'
-        ? 'Every entry so far, from the latest back to the first.'
-        : 'Every entry so far, from the first to the latest.';
+    shownOrder = order;
+    setIntro();
     outroLine.textContent = outroLine.dataset[order] ?? '';
     shownYear = '';
     measure();
@@ -328,6 +334,8 @@ if (rail && track) {
       yearButtons.find((b) => b.dataset.year === g.dataset.group)!.hidden = empty;
     }
     tagBox.hidden = !t;
+    shownTag = tag;
+    setIntro();
     rail!.querySelector('[data-tag-name]')!.textContent = tag;
     count.textContent = t ? `${shown} ${shown === 1 ? 'entry' : 'entries'}` : allCount;
     shownYear = '';

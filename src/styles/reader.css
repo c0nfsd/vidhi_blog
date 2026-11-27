@@ -378,6 +378,9 @@
   line-height: 1.1;
   letter-spacing: -0.005em;
   text-wrap: balance;
+  /* one very long word breaks instead of widening the page */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .chapter-head h1:lang(hi) {
   font-family: 'Tiro Devanagari Hindi', var(--r-deva);

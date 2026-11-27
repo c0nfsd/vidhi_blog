@@ -9,7 +9,16 @@ const posts = defineCollection({
     updated: z.coerce.date().optional().nullable(),
     type: z.enum(['essay', 'poem', 'letter', 'story']).default('essay'),
     lang: z.enum(['en', 'hi', 'mixed']).default('en'),
-    tags: z.array(z.string()).default([]),
+    // Tidy subjects: trimmed, no blanks, and no repeats that differ only in case ("Law", "law").
+    tags: z
+      .array(z.string())
+      .default([])
+      .transform((tags) => {
+        const seen = new Set<string>();
+        return tags
+          .map((t) => t.trim())
+          .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+      }),
     epigraph: z.string().optional().nullable(),
     cover: z.string().optional().nullable(),
     backdrop: z.string().optional().nullable(),
