@@ -56,6 +56,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         const h = document.querySelector('.site-header');
         if (e.viewTransition && h && h.getBoundingClientRect().bottom < 0) h.style.viewTransitionName = 'none';
       });
+      // Back from reading, on the home page: mark it before the first paint, so the book or the
+      // Contents card animates back in from its very first frame (book.ts and rail.ts finish it).
+      if (location.pathname === '/') {
+        try {
+          if (sessionStorage.getItem('vidhi:returnPage') != null) document.documentElement.classList.add('back-to-book');
+          if (sessionStorage.getItem('vidhi:lastRead')) document.documentElement.classList.add('back-from-entry');
+        } catch {}
+      }
       // A Contents card that was clicked grows into this entry's heading (title into title).
       addEventListener('pagereveal', (e) => {
         let want = null;

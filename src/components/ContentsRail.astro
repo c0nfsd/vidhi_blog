@@ -308,7 +308,7 @@ let i = 0;
     line-height: 1;
     letter-spacing: 0.04em;
     color: var(--title-blue);
-    filter: blur(5px);
+    filter: blur(0.034em); /* in step with the type: as clear on a phone as on a wide screen */
     opacity: 0.85;
     user-select: none;
     pointer-events: none;
@@ -590,6 +590,14 @@ let i = 0;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  .rail-cats :global(.tape-trail) {
+    fill: none;
+    stroke: var(--red-tape);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    opacity: 0;
+    pointer-events: none;
+  }
   .rail-cats :global(.reel-body) {
     fill: var(--red-tape);
   }
@@ -614,6 +622,178 @@ let i = 0;
     font-family: var(--font-ui);
     font-size: 9px;
     fill: var(--ink-faint);
+  }
+  .rail-cats :global(.cat) {
+    transition: opacity 0.12s linear; /* into and out of the scuffle's cloud */
+  }
+  .rail-cats :global(.mouth) {
+    fill: var(--red-tape);
+    stroke: var(--ink);
+    stroke-width: 0.7;
+    transition: opacity 0.15s;
+  }
+  .rail-cats :global(.coat-ink .mouth) {
+    stroke: var(--paper);
+  }
+  /* the scuffle */
+  .rail-cats :global(.scuffle .puff.dark),
+  .rail-cats :global(.scuffle .leg.dark) {
+    fill: var(--ink);
+  }
+  .rail-cats :global(.scuffle .leg.dark) {
+    stroke-width: 2.2;
+  }
+  .rail-cats :global(.scuffle-in) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .rail-cats :global(.scuffle.is-out .scuffle-in) {
+    animation: cloud-out 0.3s var(--ease) forwards;
+  }
+  @keyframes cloud-out {
+    to {
+      opacity: 0;
+      transform: scale(1.45);
+    }
+  }
+  .rail-cats :global(.fx-star path) {
+    stroke: var(--ink-soft);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    animation: star-fly 0.85s var(--ease) forwards;
+  }
+  @keyframes star-fly {
+    from {
+      opacity: 1;
+      transform: translate(0, 0) scale(0.5) rotate(0deg);
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg);
+    }
+  }
+  .rail-cats :global(.fx-swish path) {
+    fill: none;
+    stroke: var(--ink-faint);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-dasharray: 14;
+    animation: swish 0.4s var(--ease) forwards;
+  }
+  @keyframes swish {
+    from {
+      stroke-dashoffset: 14;
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: -14;
+      opacity: 0;
+    }
+  }
+  .rail-cats :global(.fx-hiss path) {
+    fill: none;
+    stroke: var(--red-tape);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: float-up 0.9s var(--ease) forwards;
+  }
+  /* the box */
+  .rail-cats :global(.box .ln) {
+    stroke: var(--ink-soft); /* a lighter line than the animals, so it stays in the background */
+    stroke-width: 1.1;
+  }
+  .rail-cats :global(.box-in) {
+    fill: var(--ink-faint);
+    opacity: 0.35;
+  }
+  /* the dog */
+  .rail-cats :global(.dog) {
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rail-cats :global(.dog-ink) {
+    fill: var(--ink);
+  }
+  .rail-cats :global(.dog-shine) {
+    fill: var(--paper);
+  }
+  .rail-cats :global(.dog-blush) {
+    fill: var(--red-tape);
+    opacity: 0.3;
+  }
+  .rail-cats :global(.dog-tongue) {
+    fill: var(--red-tape);
+    stroke: var(--ink);
+    stroke-width: 0.6;
+    transition: opacity 0.15s;
+  }
+  .rail-cats :global(.dog-tag) {
+    fill: var(--red-tape);
+  }
+  .rail-cats :global(.dog-leg) {
+    stroke-width: 2.8;
+  }
+  .rail-cats :global(.dog-tail) {
+    stroke-width: 2.2;
+  }
+  .rail-cats :global(.dog path),
+  .rail-cats :global(.dog g) {
+    transition: opacity 0.1s;
+  }
+  .rail-cats :global(.fx-alarm path) {
+    fill: none;
+    stroke: var(--red-tape);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    animation: float-up 1s var(--ease) forwards;
+  }
+  .rail-cats :global(.fx-sniff path) {
+    fill: none;
+    stroke: var(--ink-faint);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    animation: float-up 0.7s var(--ease) forwards;
+  }
+  /* the moth */
+  .rail-cats :global(.moth-wing) {
+    fill: var(--paper);
+    stroke: var(--ink-soft);
+    stroke-width: 0.7;
+  }
+  .rail-cats :global(.moth-wing.back) {
+    fill: var(--ink-faint);
+    opacity: 0.6;
+  }
+  .rail-cats :global(.moth-body) {
+    fill: var(--ink);
+  }
+  /* back from reading: the card you read settles back into place, its neighbours rise in after
+     (held hidden from the first paint until rail.ts picks out which ones are on screen) */
+  :global(html.back-from-entry) .rail-card {
+    opacity: 0;
+  }
+  .rail-card:global(.is-from) {
+    animation: card-home 1s 0.12s var(--vt-in) both;
+  }
+  .rail-card:global(.is-back) {
+    animation: card-back 0.75s calc(0.25s + var(--i, 0) * 60ms) var(--vt-in) both;
+  }
+  @keyframes card-home {
+    from {
+      opacity: 0;
+      transform: translateY(-12px) scale(1.1);
+    }
+    55% {
+      opacity: 1;
+    }
+  }
+  @keyframes card-back {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
   }
   @keyframes float-up {
     from {

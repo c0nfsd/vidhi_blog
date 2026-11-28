@@ -468,8 +468,20 @@ function open(href: string) {
   hero.classList.add('opening');
   setTimeout(() => (location.href = href), reduceMotion ? 0 : 280);
 }
+/** Back from a page: the reverse of leaving, the book settles back into place as it sharpens. */
+function welcomeBack() {
+  hero.classList.remove('opening');
+  const done = () => {
+    hero.classList.remove('returning');
+    document.documentElement.classList.remove('back-to-book');
+  };
+  if (reduceMotion) return done();
+  hero.classList.add('returning');
+  setTimeout(done, 1300);
+}
 window.addEventListener('pageshow', (e) => {
-  if (e.persisted) hero.classList.remove('opening');
+  // restored as it was left (eased away): bring it back
+  if (e.persisted && hero.classList.contains('opening')) welcomeBack();
 });
 
 // Switching between phone and desktop widths keeps your place.
@@ -518,6 +530,7 @@ async function start() {
   if (direct != null) {
     render(viewOfPage(direct));
     book.classList.remove('is-loading');
+    if (returnPage != null) welcomeBack(); // back from an entry opened in the book
     return;
   }
   if (!fresh && (session('vidhi:riffled') || reduceMotion || location.hash === '#contents')) {

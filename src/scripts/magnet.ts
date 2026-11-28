@@ -83,9 +83,10 @@ export class Magnet {
 
   /**
    * An upward scroll event. `dy` is the distance it asks for, in px (positive = up).
-   * Returns what to do with it.
+   * Returns what to do with it. `coasts` is false for a finger on the screen: it can slow down
+   * smoothly without being a coasting trackpad.
    */
-  up(now: number, dy: number, phase: Phase): Action {
+  up(now: number, dy: number, phase: Phase, coasts = true): Action {
     const fresh = now - this.lastT >= this.o.gap;
     const step = fresh ? 16 : Math.min(Math.max(now - this.lastT, 1), this.o.maxStep);
     if (fresh) {
@@ -113,7 +114,7 @@ export class Magnet {
       return 'land';
     }
 
-    const coasting = isCoasting(this.deltas);
+    const coasting = coasts && isCoasting(this.deltas);
 
     // 1. the rest of the scroll that arrived
     if (this.gid === this.landedGid && (coasting || now - this.landedAt < this.o.absorbArrival)) {

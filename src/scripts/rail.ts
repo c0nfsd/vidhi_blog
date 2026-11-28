@@ -5,7 +5,7 @@
  * and its inner panel is pinned (position: sticky). Scrolling down through it slides the row
  * left by exactly the distance scrolled, eased a little so it glides.
  */
-import { Magnet, type Phase } from './magnet';
+import { Magnet, type Action, type Phase } from './magnet';
 
 const rail = document.querySelector<HTMLElement>('[data-rail]');
 const track = rail?.querySelector<HTMLElement>('[data-rail-track]');
@@ -164,7 +164,39 @@ if (rail && track) {
   // coming back (Back button): no card should still claim the shared name
   addEventListener('pageshow', () => {
     for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
+    welcomeBack();
   });
+
+  /* Back from reading, onto the Contents: the card you were reading settles back into its
+     place, and the cards around it rise in after it, so you can see where you were. */
+  function welcomeBack() {
+    let from: string | null = null;
+    try {
+      from = sessionStorage.getItem('vidhi:lastRead');
+      sessionStorage.removeItem('vidhi:lastRead');
+    } catch {}
+    const show = () => document.documentElement.classList.remove('back-from-entry');
+    if (!from || reduceMotion) return show();
+    // after the browser has put the page back where it was
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (scrollY < railTop() - innerHeight * 0.4) return show(); // back on the book instead
+        read();
+        x = target; // the row is already in place, not gliding there
+        draw();
+        const seen = [...track!.querySelectorAll<HTMLAnchorElement>('a.rail-card:not(.is-out)')].filter((c) => {
+          const r = c.getBoundingClientRect();
+          return r.right > 0 && r.left < innerWidth;
+        });
+        seen.forEach((c, i) => {
+          c.style.setProperty('--i', String(i));
+          c.classList.add(new URL(c.href).pathname === from ? 'is-from' : 'is-back');
+          setTimeout(() => c.classList.remove('is-from', 'is-back'), 1500);
+        });
+        show(); // the cards on screen now carry their own way in
+      }),
+    );
+  }
 
   const pinned = () => {
     const r = rail.getBoundingClientRect();
@@ -295,6 +327,27 @@ if (rail && track) {
     glideToBook();
   };
 
+  /* An upward scroll of dy px from inside the row, by wheel or by finger: the magnet decides
+     whether it moves on, stops on the first card, holds there or lets go to the book. */
+  const pullUp = (now: number, dy: number, start: number, finger = false): Action => {
+    const phase: Phase = scrollY > start + 0.5 ? (scrollY - dy >= start ? 'inside' : 'arrive') : 'edge';
+    const action = magnet.up(now, dy, phase, !finger);
+    if (action === 'pass') {
+      const to = Math.max(start, scrollY - dy);
+      scrollTo(0, to);
+      if (to - start < 0.5) {
+        land(start);
+        magnet.arrived(now); // came to rest exactly on the first card
+        watch();
+      }
+      return action;
+    }
+    if (action === 'land') land(start);
+    else if (action === 'release') release();
+    watch();
+    return action;
+  };
+
   /* Every vertical scroll from the start of the row on is ours, down as well as up. Chrome
      only lets a page hold back a scroll gesture (a trackpad swipe, a quick run of wheel
      notches) if it took the gesture's very first event: a swipe that began going down, or began
@@ -333,25 +386,146 @@ if (rail && track) {
         freeUntil = now + 500; // Chrome won't let us hold this one
         return;
       }
-      const dy = -e.deltaY * unit;
-      const phase: Phase = scrollY > start + 0.5 ? (scrollY - dy >= start ? 'inside' : 'arrive') : 'edge';
-      const action = magnet.up(now, dy, phase);
       e.preventDefault();
-      if (action === 'pass') {
-        const to = Math.max(start, scrollY - dy);
-        scrollTo(0, to);
-        if (to - start < 0.5) {
+      pullUp(now, -e.deltaY * unit, start);
+    },
+    { passive: false },
+  );
+
+  /* Phones and tablets: the same start, by finger. A browser won't let a page hold back a
+     touch scroll once it's under way, so swipes through the row are ours: the page follows the
+     finger (up and down, or sideways along the row), and after it lifts carries on with the
+     swipe's speed, slowing like the phone's own fling. So the first card stops a fling, and
+     pulling on past it stretches the row, shows the cue and lets go to the book, as on a
+     trackpad. Above the row (the book) the browser scrolls as usual. */
+  type Axis = 'x' | 'y';
+  let touch: {
+    id: number;
+    x: number;
+    y: number;
+    axis: Axis | '';
+    el: Element | null;
+    trail: { t: number; d: number }[];
+    done: boolean; // let go to the book: the rest of this swipe rides along
+    stopped: boolean; // this touch caught a fling (a tap that stops the row isn't a click)
+  } | null = null;
+  let flingRaf = 0;
+  let noClickUntil = 0;
+  const stopFling = () => {
+    cancelAnimationFrame(flingRaf);
+    flingRaf = 0;
+  };
+  // the years strip scrolls sideways on its own
+  const ownsSideways = (el: Element | null) => !!el?.closest('.rail-years');
+  // move the page d px on into the row (negative: back toward the first card)
+  const fingerMove = (d: number, axis: Axis, now: number): Action | void => {
+    const start = railTop();
+    if (d > 0) {
+      // down a swipe can carry on to the foot of the page; along the row it stops at its end
+      const to = axis === 'y' ? scrollY + d : Math.min(start + travel, scrollY + d);
+      if (to > scrollY) scrollTo(0, to);
+    } else if (d < 0 && !releasing) return pullUp(now, -d, start, true);
+  };
+  const fling = (v: number, axis: Axis) => {
+    v = clamp(v, -7000, 7000);
+    if (Math.abs(v) < 80) return;
+    let last = 0;
+    const step = (t: number) => {
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60;
+      last = t;
+      const d = v * dt;
+      v *= Math.exp(-dt / 0.325); // the phones' own fling slows about like this
+      const start = railTop();
+      const from = scrollY;
+      if (d < 0 && from + d <= start + 0.5) {
+        flingRaf = 0;
+        if (from > start + 0.5) {
+          // the fling reaches the first card: it stops there, with the bounce
           land(start);
-          magnet.arrived(now); // came to rest exactly on the first card
+          magnet.arrived(performance.now());
           watch();
         }
         return;
       }
-      if (action === 'land') land(start);
-      else if (action === 'release') release();
-      watch();
+      scrollTo(0, axis === 'x' && d > 0 ? Math.min(start + travel, from + d) : from + d);
+      const stuck = Math.abs(d) >= 1 && Math.abs(scrollY - from) < 0.5; // at the end of the row or page
+      flingRaf = Math.abs(v) > 25 && !stuck ? requestAnimationFrame(step) : 0;
+    };
+    flingRaf = requestAnimationFrame(step);
+  };
+  addEventListener(
+    'touchstart',
+    (e) => {
+      const stopped = flingRaf !== 0;
+      stopFling();
+      touch = null;
+      const start = railTop();
+      if (e.touches.length !== 1 || scrollY < start - 1 || scrollY > start + travel + 1) return;
+      const t = e.touches[0];
+      touch = { id: t.identifier, x: t.clientX, y: t.clientY, axis: '', el: e.target as Element, trail: [], done: false, stopped };
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'touchmove',
+    (e) => {
+      if (!touch) return;
+      const t = [...e.changedTouches].find((c) => c.identifier === touch!.id);
+      if (!t) return;
+      if (e.touches.length !== 1) return void (touch = null); // a pinch: the browser's
+      const dx = touch.x - t.clientX;
+      const dy = touch.y - t.clientY;
+      if (!touch.axis) {
+        // Safari only lets a page take a swipe it has held from the first move
+        if (e.cancelable && !ownsSideways(touch.el)) e.preventDefault();
+        if (Math.hypot(dx, dy) < 8) return;
+        touch.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if ((touch.axis === 'x' && ownsSideways(touch.el)) || !e.cancelable) return void (touch = null);
+        touch.x = t.clientX; // start from here, so the row doesn't jump by the slop
+        touch.y = t.clientY;
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      touch.x = t.clientX;
+      touch.y = t.clientY;
+      const now = performance.now();
+      const d = touch.axis === 'y' ? dy : dx;
+      touch.trail.push({ t: now, d });
+      while (touch.trail.length > 2 && now - touch.trail[0].t > 120) touch.trail.shift();
+      if (touch.done) return;
+      if (fingerMove(d, touch.axis, now) === 'release') touch.done = true;
     },
     { passive: false },
+  );
+  const endTouch = (e: TouchEvent) => {
+    if (!touch || ![...e.changedTouches].some((c) => c.identifier === touch!.id)) return;
+    const { axis, trail, done, stopped } = touch;
+    touch = null;
+    if (axis || stopped) noClickUntil = performance.now() + 350;
+    if (!axis || done || e.type === 'touchcancel') return;
+    // the swipe's speed over its last moments; none if the finger was held still before lifting
+    const now = performance.now();
+    const recent = trail.filter((s) => now - s.t < 100);
+    if (recent.length < 2 || now - recent[recent.length - 1].t > 60) return;
+    const span = recent[recent.length - 1].t - recent[0].t;
+    if (span < 8) return;
+    const v = (recent.slice(1).reduce((a, s) => a + s.d, 0) / span) * 1000;
+    // pulling on the first card doesn't fling on up when the finger lifts
+    if (v < 0 && scrollY <= railTop() + 0.5) return;
+    fling(v, axis);
+  };
+  addEventListener('touchend', endTouch, { passive: true });
+  addEventListener('touchcancel', endTouch, { passive: true });
+  // the tap that ends a swipe, or stops a fling, doesn't open a card
+  addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() < noClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
   );
 
   /* Fast mouse wheels: the browser glides each notch and stacks the next onto it, so a spin

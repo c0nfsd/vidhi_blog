@@ -38,7 +38,8 @@
   line-height: 1;
   letter-spacing: 0.05em;
   color: var(--title-blue);
-  filter: blur(6px);
+  /* blur scales with the type, so small screens are no softer than big ones */
+  filter: blur(0.045em);
   user-select: none;
   pointer-events: none;
 }
@@ -1166,6 +1167,18 @@
   transform: scale(1.05);
   opacity: 0;
   filter: blur(4px);
+}
+/* back from it: the same move in reverse */
+html.back-to-book .sb-book,
+.hero.returning .sb-book {
+  animation: book-return 0.95s 0.1s var(--vt-in) both;
+}
+@keyframes book-return {
+  from {
+    transform: scale(1.05);
+    opacity: 0;
+    filter: blur(4px);
+  }
 }
 
 @media (max-width: 640px) {

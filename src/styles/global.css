@@ -198,7 +198,7 @@ img {
   letter-spacing: 0.05em;
   line-height: 1;
   color: var(--title-blue);
-  filter: blur(6px);
+  filter: blur(0.045em);
   white-space: nowrap;
   pointer-events: none;
   user-select: none;

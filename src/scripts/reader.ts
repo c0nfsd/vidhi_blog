@@ -118,6 +118,13 @@ $('[data-share]', panel)!.addEventListener('click', async () => {
   }
 });
 
+/* Leaving: the Contents greets you back at the card you were reading (see rail.ts). */
+addEventListener('pagehide', () => {
+  try {
+    sessionStorage.setItem('vidhi:lastRead', location.pathname);
+  } catch {}
+});
+
 /* ---------------- keyboard ---------------- */
 const backLink = $<HTMLAnchorElement>('[data-back]')!;
 function goBack() {
