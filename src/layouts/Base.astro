@@ -111,66 +111,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         const h = document.querySelector('.site-header');
         if (e.viewTransition && h && h.getBoundingClientRect().bottom < 0) h.style.viewTransitionName = 'none';
       });
-      // Back from reading, on the home page: mark it before the first paint, so the book or the
-      // Contents card animates back in from its very first frame (book.ts and rail.ts finish it).
+      // Back on the Contents (a reload rather than a cache restore): hold the first frame until
+      // the row is back where you were (ContentsRail.astro), so the page doesn't show the top
+      // and then jump. The book stays out of sight for that moment.
       if (location.pathname === '/') {
         try {
-          const html = document.documentElement;
-          if (sessionStorage.getItem('vidhi:returnPage') != null) html.classList.add('back-to-book');
-          if (sessionStorage.getItem('vidhi:lastRead')) html.classList.add('back-from-entry');
-          // coming back to where you were on the Contents: rail.ts puts the page back there
-          // itself (phones restore the scroll too late), so keep the book out of sight meanwhile
           const nav = performance.getEntriesByType('navigation')[0];
           if (nav && nav.type === 'back_forward' && Number(sessionStorage.getItem('vidhi:homeY')) > innerHeight * 0.6) {
-            html.classList.add('back-to-rail');
-            // hold the first frame until the Contents is back in place (ContentsRail.astro)
+            document.documentElement.classList.add('back-to-rail');
             document.write('<link rel="expect" href="#rail-placed" blocking="render">');
           }
         } catch {}
       }
-      // Back on the home page. If the entry's heading was handed over and its Contents card is on
-      // screen, the heading shrinks back into the card (the reverse of opening it). Otherwise the
-      // book or the card animates itself back in (book.ts, rail.ts), so skip the browser's own
-      // cross-fade, which would hide most of that.
-      addEventListener('pagereveal', (e) => {
-        if (location.pathname !== '/') return;
-        const c = document.documentElement.classList;
-        let read = null;
-        let morph = null;
-        try {
-          read = sessionStorage.getItem('vidhi:lastRead');
-          morph = sessionStorage.getItem('vidhi:morphBack');
-          sessionStorage.removeItem('vidhi:morphBack');
-        } catch {}
-        if (!e.viewTransition) {
-          // Back on a phone with the back gesture, Chrome plays its own back animation over a
-          // snapshot of this page (and so offers no page transition). Then ours stands aside:
-          // the page is shown just as it was, or it would vanish and animate in again (a flicker).
-          if (read || c.contains('back-to-book') || c.contains('back-from-entry')) {
-            c.add('ua-back');
-            c.remove('back-to-book', 'back-from-entry', 'back-to-rail');
-            setTimeout(() => c.remove('ua-back'), 2000);
-          }
-          return;
-        }
-        if (morph) {
-          const card = [...document.querySelectorAll('a.rail-card')].find((a) => new URL(a.href).pathname === morph);
-          const r = card && card.getBoundingClientRect();
-          if (r && r.width && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight) {
-            card.classList.add('morph-target');
-            card.style.viewTransitionName = 'entry-sheet';
-            c.add('morph-back');
-            e.viewTransition.finished.finally(() => {
-              card.style.viewTransitionName = '';
-              card.classList.remove('morph-target');
-              c.remove('morph-back');
-            });
-            return;
-          }
-        }
-        const back = c.contains('back-to-book') || c.contains('back-from-entry') || c.contains('vidhi-back') || read || document.querySelector('.hero.opening');
-        if (back) e.viewTransition.skipTransition();
-      });
       // A Contents card that was clicked grows into this entry's heading (title into title).
       addEventListener('pagereveal', (e) => {
         let want = null;

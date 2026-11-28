@@ -770,12 +770,27 @@ if (scene && rail) {
     const g = dog.g;
     el('rect', { x: -20, y: -36, width: 54, height: 38, class: 'hit' }, g);
     const tail = el('path', { d: 'M-13 -14.5C-17 -16 -19 -20 -17.5 -24.5', class: 'ln dog-tail' }, g);
-    const legs = [0, 1, 2, 3].map(() => el('line', { class: 'ln dog-leg' }, g));
-    const body = el('g', {}, g);
+    // standing (and trotting): a long body on four stubby legs
+    const stand = el('g', {}, g);
+    const legs = [0, 1, 2, 3].map(() => el('line', { class: 'ln dog-leg' }, stand));
+    const body = el('g', {}, stand);
     el('path', { d: 'M-14.5 -12C-15.5 -19 -7 -21.5 2 -21.5c9 0 13.5 3 13.5 8.5 0 4.5-5 6-15 6S-14 -8 -14.5 -12z', class: 'ln fill' }, body);
     el('path', { d: 'M-7 -20.6c3.5-1.2 8 0 7.6 3.2-.4 2.4-4.4 3-7.4 1.6z', class: 'dog-ink' }, body); // a patch
     el('path', { d: 'M10 -16.4q3.4 2.8 7.4 1.2', class: 'tape' }, body); // collar
     el('circle', { cx: 14, cy: -13.6, r: 1.2, class: 'dog-tag' }, body);
+    // Sitting: drawn as its own shape, the way the cats are. Upright, chest up and rump on the
+    // floor; the near thigh curves round to a back paw; front legs straight down; collar at the
+    // neck. (Tipping the standing body back never looks like a dog sitting.)
+    const sit = el('g', {}, g);
+    el('line', { x1: 9.4, y1: -7, x2: 9.4, y2: 0, class: 'ln dog-leg' }, sit); // far front leg
+    el('path', { d: 'M-13 0C-17.2 -6 -14.6 -15.4 -6.4 -19.6-2 -22.2 4 -24.4 8 -22.2 11.6 -20.2 12.2 -13.4 10.8 -7.4 10 -3.6 8.4 0 5.4 0Z', class: 'ln fill' }, sit);
+    el('path', { d: 'M-10.6 -14.8c2.8-3.2 7.8-2.8 8.4.8.4 2.6-3.8 4.4-7.6 3z', class: 'dog-ink' }, sit); // the patch
+    el('path', { d: 'M-11.2 -1.4C-11.8 -8.6 -4.6 -12 -1 -6.6', class: 'ln dog-thigh' }, sit); // the near thigh
+    el('path', { d: 'M-3.6 0c0-2 1.4-2.9 3.2-2.9S2.8 -2 2.8 0', class: 'ln fill' }, sit); // back paw
+    el('line', { x1: 5.8, y1: -9.5, x2: 5.8, y2: 0, class: 'ln dog-leg' }, sit); // near front leg
+    el('path', { d: 'M4.6 -21.2q3.4 2.8 7 .9', class: 'tape' }, sit); // collar
+    el('circle', { cx: 8.2, cy: -18.8, r: 1.2, class: 'dog-tag' }, sit);
+    sit.style.display = 'none';
     const head = el('g', {}, g);
     el('path', { d: 'M8.5 -25c0-6.4 5-10.6 11.4-10.6S30.4 -31 30.4 -25c0 5.4-4.2 9-10.4 9S8.5 -19.8 8.5 -25z', class: 'ln fill' }, head);
     el('path', { d: 'M26 -22.6c3.4 0 5.6 1.6 5.6 3.8s-2.2 3.6-5.6 3.6', class: 'ln fill' }, head); // snout
@@ -788,7 +803,7 @@ if (scene && rail) {
     el('path', { d: 'M25.4 -16.8q1.7 1.5 3.4 0', class: 'ln dog-mouth' }, head);
     const tongue = el('path', { d: 'M26.4 -16.4c0 3 2.6 3 2.6 0', class: 'dog-tongue' }, head);
     const ear = el('path', { d: 'M13.4 -33c-4.6-.4-7 4-6.4 9.6.4 3.4 2.8 5 5 3.8 2.4-1.4 3.4-5.6 2.8-9.4z', class: 'dog-ink' }, head);
-    dog.parts = { tail, body, head, eyes, happy, tongue, ear, l0: legs[0], l1: legs[1], l2: legs[2], l3: legs[3] };
+    dog.parts = { tail, stand, sit, body, head, eyes, happy, tongue, ear, l0: legs[0], l1: legs[1], l2: legs[2], l3: legs[3] };
   }
   function petDog(t: number) {
     // it loves it: a happy hop, a heart, a wag
@@ -911,29 +926,27 @@ if (scene && rail) {
     // pose
     const bob = moving ? Math.abs(Math.sin(dog.phase)) * 1.3 : 0;
     dog.g.setAttribute('transform', `translate(${dog.x.toFixed(1)} ${(GROUND() - dog.hop).toFixed(1)}) scale(${dog.dir} 1)`);
-    /* Sitting: the body tips back about its haunch, which comes down onto the floor; the head
-       stays upright on the raised chest, the front legs go straight down, the back legs fold. */
-    const A = -27 * sitting;
-    const PX = -12;
-    const PY = -7;
-    const drop = 5 * sitting;
-    const ca = Math.cos((A * Math.PI) / 180);
-    const sa = Math.sin((A * Math.PI) / 180);
-    const rot = (x: number, y: number): [number, number] => [PX + (x - PX) * ca - (y - PY) * sa, PY + (x - PX) * sa + (y - PY) * ca + drop];
-    P.body.setAttribute('transform', `translate(0 ${(drop - bob).toFixed(2)})` + (sitting ? ` rotate(${A.toFixed(2)} ${PX} ${PY})` : ''));
+    // Sitting: the shape swaps halfway down (as the cats' does), with a little settle as it
+    // lands, while the head glides up onto the raised chest and the tail curls round the floor.
+    const seated = sitting >= 0.5;
+    P.stand.style.display = seated ? 'none' : '';
+    P.sit.style.display = seated ? '' : 'none';
+    const settle = seated ? 1 - 0.05 * Math.sin(Math.PI * Math.min(1, (sitting - 0.5) * 2)) : 1;
+    P.sit.setAttribute('transform', seated ? `scale(${(2 - settle).toFixed(3)} ${settle.toFixed(3)})` : '');
+    P.body.setAttribute('transform', `translate(0 ${(-bob + sitting * 2).toFixed(2)})`);
     const snuffle = headDown ? Math.sin(t / 45) * 0.8 * headDown : 0;
     const tilt = headDown * 24 + (sitting ? Math.sin(t / 700) * 6 * sitting - 4 * sitting : 0) + snuffle;
-    const [nx, ny] = rot(11, -18); // the neck, wherever the body has put it
-    P.head.setAttribute(
-      'transform',
-      `translate(${(nx - 11).toFixed(2)} ${(ny + 18 - bob * 1.3 + headDown * 3).toFixed(2)}) rotate(${tilt.toFixed(1)} 11 -18)`,
-    );
+    const headX = -4.5 * sitting;
+    const headY = (-bob * 1.3 + headDown * 3) * (1 - sitting) - 5.5 * sitting;
+    P.head.setAttribute('transform', `translate(${headX.toFixed(2)} ${headY.toFixed(2)}) rotate(${tilt.toFixed(1)} 11 -18)`);
     // the floppy ear lags behind the bounce
     P.ear.setAttribute('transform', `rotate(${(moving ? -Math.sin(dog.phase * 2 - 0.8) * 12 : Math.sin(t / 500) * 3).toFixed(1)} 13 -32)`);
     const wag = Math.sin(t / (t < dog.wagFast ? 38 : 60)) * (t < dog.wagFast ? 34 : 24);
-    const [tx, ty] = rot(-13, -14.5);
-    // sitting, it sweeps the floor
-    P.tail.setAttribute('transform', `translate(${(tx + 13).toFixed(2)} ${(ty + 14.5 - bob).toFixed(2)}) rotate(${(wag * (1 - 0.3 * sitting) - 62 * sitting).toFixed(1)} -13 -14.5)`);
+    // sitting, it curls round the floor behind and sweeps there
+    P.tail.setAttribute(
+      'transform',
+      `translate(${(0.6 * sitting).toFixed(2)} ${(12 * sitting - bob * (1 - sitting)).toFixed(2)}) rotate(${(wag * (1 - 0.55 * sitting) - 72 * sitting).toFixed(1)} -13 -14.5)`,
+    );
     // panting while it sits (and after a pat); a happy ^ eye now and then
     const pant = sitting > 0.3 || t < dog.wagFast;
     P.tongue.style.opacity = pant ? '1' : '0';
@@ -950,22 +963,14 @@ if (scene && rail) {
     ];
     hips.forEach(([hx, hy, off], i) => {
       const leg = P[`l${i}`] as SVGLineElement;
-      let x1 = hx;
-      let y1 = hy - bob;
+      const x1 = hx;
+      const y1 = hy - bob;
       let x2 = hx;
       let y2 = 0;
       if (moving) {
         const a = Math.sin(dog.phase + off) * 0.55;
         x2 = hx + Math.sin(a) * 9;
         y2 = Math.min(0, y1 + Math.cos(a) * 9 - Math.max(0, Math.cos(dog.phase + off)) * 2 + bob);
-      }
-      if (sitting) {
-        // from where the body has carried the hip: front legs straight down, back legs folded
-        // forward under the haunch, feet flat on the floor
-        [x1, y1] = rot(hx, hy);
-        const fx = i < 2 ? x1 + 0.6 : x1 + 7;
-        x2 += (fx - x2) * sitting;
-        y2 = 0;
       }
       leg.setAttribute('x1', x1.toFixed(2));
       leg.setAttribute('y1', y1.toFixed(2));

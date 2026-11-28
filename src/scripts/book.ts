@@ -478,40 +478,23 @@ function open(href: string) {
   hero.classList.add('opening');
   setTimeout(() => (location.href = href), 280);
 }
-/** Back from a page: the reverse of leaving, the book settles back into place as it sharpens. */
+/** Back from a page. Nothing is hidden on the way back (on a phone the browser shows its own
+ *  back animation over a snapshot of the page, so anything hidden would vanish and reappear).
+ *  Instead, once you're back, the book gives a small, gentle lift and settles: a nod hello. */
 function welcomeBack() {
-  const html = document.documentElement;
-  html.classList.add('vidhi-back');
-  if (reduceMotion) {
-    hero.classList.remove('opening');
-    html.classList.remove('back-to-book', 'vidhi-back');
-    return;
-  }
-  // Start it only once the page is really on screen: a slow load (a phone, the dev server) can
-  // otherwise spend the whole animation before the first paint, and the book just appears.
-  html.classList.add('back-to-book'); // hidden meanwhile
-  afterPaint(() => {
-    hero.classList.remove('opening');
-    // the phone animated the way back itself (Base.astro): just be there
-    if (html.classList.contains('ua-back')) {
-      html.classList.remove('back-to-book', 'vidhi-back');
-      return;
-    }
+  if (reduceMotion) return;
+  setTimeout(() => {
+    hero.classList.remove('returning');
+    void hero.offsetWidth; // (again, if it was already playing)
     hero.classList.add('returning');
-    html.classList.remove('back-to-book');
-    setTimeout(() => {
-      hero.classList.remove('returning');
-      html.classList.remove('vidhi-back');
-    }, 1300);
-  });
-}
-/** Runs once the page has been painted (two frames from now). */
-function afterPaint(fn: () => void) {
-  requestAnimationFrame(() => requestAnimationFrame(fn));
+    setTimeout(() => hero.classList.remove('returning'), 1100);
+  }, 260);
 }
 window.addEventListener('pageshow', (e) => {
-  // restored as it was left (eased away): bring it back
-  if (e.persisted && hero.classList.contains('opening')) welcomeBack();
+  if (!e.persisted) return;
+  // left with the book eased away (with a mouse): it comes back the way it went
+  if (hero.classList.contains('opening')) return hero.classList.remove('opening');
+  if (scrollY < innerHeight * 0.5) welcomeBack(); // back on the book (not the Contents)
 });
 
 // Switching between phone and desktop widths keeps your place.

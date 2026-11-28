@@ -118,25 +118,6 @@ $('[data-share]', panel)!.addEventListener('click', async () => {
   }
 });
 
-/* Going back to the home page with a page transition: the heading is handed over, so it can
-   shrink back into its Contents card (the reverse of opening; picked up in Base.astro). */
-addEventListener('pageswap', (e) => {
-  const ev = e as Event & { viewTransition?: unknown; activation?: { entry?: { url?: string } } | null };
-  const to = ev.activation?.entry?.url;
-  if (!ev.viewTransition || !to || new URL(to).pathname !== '/') return;
-  const head = document.getElementById('entry-head');
-  if (!head || head.getBoundingClientRect().bottom < 0) return; // read on past it: the page just fades
-  head.style.viewTransitionName = 'entry-sheet';
-  try {
-    sessionStorage.setItem('vidhi:morphBack', location.pathname);
-  } catch {}
-});
-
-// Returned to from the back/forward cache: the heading isn't handed over any more.
-addEventListener('pageshow', (e) => {
-  if (e.persisted) document.getElementById('entry-head')?.style.removeProperty('view-transition-name');
-});
-
 /* Leaving: the Contents greets you back at the card you were reading (see rail.ts). */
 addEventListener('pagehide', () => {
   try {

@@ -514,6 +514,8 @@ let i = 0;
     margin: 0;
     font-size: 0.62rem;
     color: var(--ink-soft);
+    white-space: nowrap; /* one line, all the way through its fade (not just while it's up) */
+    pointer-events: none;
     transform: translate(-50%, calc((1 - var(--pull, 0)) * 8px));
     opacity: var(--pull, 0);
     /* comes up quickly, goes away slowly */
@@ -523,8 +525,6 @@ let i = 0;
   }
   .rail[data-cue] .rail-pull {
     transition-duration: 0.3s;
-    pointer-events: none;
-    white-space: nowrap;
   }
   .rail-progress {
     height: 1px;
@@ -766,6 +766,9 @@ let i = 0;
   .rail-cats :global(.dog-leg) {
     stroke-width: 2.8;
   }
+  .rail-cats :global(.dog-thigh) {
+    stroke-width: 1; /* an inner fold, finer than the outline */
+  }
   .rail-cats :global(.dog-tail) {
     stroke-width: 2.2;
   }
@@ -800,30 +803,16 @@ let i = 0;
   .rail-cats :global(.moth-body) {
     fill: var(--ink);
   }
-  /* back from reading: the card you read settles back into place, its neighbours rise in after
-     (held hidden from the first paint until rail.ts picks out which ones are on screen) */
-  :global(html.back-from-entry) .rail-card:not(:global(.morph-target)) {
-    opacity: 0;
-  }
+  /* back from reading: the card you read gives a small lift and settles (nothing hidden) */
   .rail-card:global(.is-from) {
-    animation: card-home 1s 0.12s var(--vt-in) both;
-  }
-  .rail-card:global(.is-back) {
-    animation: card-back 0.75s calc(0.25s + var(--i, 0) * 60ms) var(--vt-in) both;
+    animation: card-home 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
   @keyframes card-home {
-    from {
-      opacity: 0;
-      transform: translateY(-12px) scale(1.1);
-    }
-    55% {
-      opacity: 1;
-    }
-  }
-  @keyframes card-back {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
+    35% {
+      transform: translateY(calc(var(--lift, 0px) - 10px)) scale(1.03);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--red-tape) 30%, transparent),
+        0 30px 52px -22px rgba(29, 31, 34, 0.45);
     }
   }
   @keyframes float-up {

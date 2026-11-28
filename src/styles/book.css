@@ -1169,22 +1169,13 @@
   filter: blur(4px);
 }
 /* back from it: the same move in reverse */
-/* held out of sight until the page is actually on screen, then it comes back (book.ts) */
-html.back-to-book .sb-book {
-  opacity: 0;
-}
+/* back from it: a small lift and settle, from the book just as it is (nothing hidden) */
 .hero.returning .sb-book {
-  animation: book-return 1.1s cubic-bezier(0.22, 0.8, 0.2, 1) both;
+  animation: book-return 1s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 @keyframes book-return {
-  from {
-    transform: translateY(28px) scale(0.92);
-    opacity: 0;
-    filter: blur(6px);
-  }
-  45% {
-    opacity: 1;
-    filter: blur(0);
+  35% {
+    transform: translateY(-7px) scale(1.012);
   }
 }
 

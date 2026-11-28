@@ -197,51 +197,32 @@ if (rail && track) {
     } catch {}
   });
   // coming back (Back button): no card should still claim the shared name
-  addEventListener('pageshow', (e) => {
+  addEventListener('pageshow', () => {
     for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
-    // restored from the back/forward cache: hide the cards before the restored page is shown
-    try {
-      if (e.persisted && sessionStorage.getItem('vidhi:lastRead')) document.documentElement.classList.add('back-from-entry');
-    } catch {}
     welcomeBack();
   });
 
-  /* Back from reading, onto the Contents: the card you were reading settles back into its
-     place, and the cards around it rise in after it, so you can see where you were. */
+  /* Back from reading, onto the Contents: the card you were reading gives a small lift and
+     settles, so your eye finds it. Nothing is hidden first: on a phone the browser shows its own
+     back animation over a snapshot of the page, and anything hidden would vanish and reappear. */
   function welcomeBack() {
     let from: string | null = null;
     try {
       from = sessionStorage.getItem('vidhi:lastRead');
       sessionStorage.removeItem('vidhi:lastRead');
     } catch {}
-    const html = document.documentElement;
-    const show = () => html.classList.remove('back-from-entry');
-    if (!from || reduceMotion) return show();
-    html.classList.add('vidhi-back');
-    setTimeout(() => html.classList.remove('vidhi-back'), 2000);
-    // After the browser has put the page back where it was.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        // the phone animated the way back itself (Base.astro): the cards are simply there
-        if (html.classList.contains('ua-back')) return show();
-        if (scrollY < railTop() - innerHeight * 0.4) return show(); // back on the book instead
-        read();
-        x = target; // the row is already in place, not gliding there
-        draw();
-        const seen = [...track!.querySelectorAll<HTMLAnchorElement>('a.rail-card:not(.is-out)')].filter((c) => {
-          const r = c.getBoundingClientRect();
-          return r.right > 0 && r.left < innerWidth;
-        });
-        seen.forEach((c, i) => {
-          c.style.setProperty('--i', String(i));
-          const mine = new URL(c.href).pathname === from;
-          if (mine && c.classList.contains('morph-target')) return; // the heading is shrinking into it
-          c.classList.add(mine ? 'is-from' : 'is-back');
-          setTimeout(() => c.classList.remove('is-from', 'is-back'), 1500);
-        });
-        show(); // the cards on screen now carry their own way in
-      }),
-    );
+    if (!from || reduceMotion) return;
+    setTimeout(() => {
+      if (scrollY < railTop() - innerHeight * 0.4) return; // back on the book instead
+      const card = [...track!.querySelectorAll<HTMLAnchorElement>('a.rail-card')].find((c) => new URL(c.href).pathname === from);
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      if (r.right < 0 || r.left > innerWidth) return;
+      card.classList.remove('is-from');
+      void card.offsetWidth;
+      card.classList.add('is-from');
+      setTimeout(() => card.classList.remove('is-from'), 1200);
+    }, 260);
   }
 
   const pinned = () => {
@@ -454,6 +435,7 @@ if (rail && track) {
     trail: { t: number; d: number }[];
     done: boolean; // let go to the book: the rest of this swipe rides along
     stopped: boolean; // this touch caught a fling (a tap that stops the row isn't a click)
+    held: boolean; // we held back some of its movement (so the browser may not see a tap)
   } | null = null;
   let flingRaf = 0;
   let flingV = 0; // the fling's speed now, px/s
@@ -511,7 +493,7 @@ if (rail && track) {
       const start = railTop();
       if (e.touches.length !== 1 || scrollY < start - 1 || scrollY > start + travel + 1) return;
       const t = e.touches[0];
-      touch = { id: t.identifier, x: t.clientX, y: t.clientY, axis: '', el: e.target as Element, trail: [], done: false, stopped };
+      touch = { id: t.identifier, x: t.clientX, y: t.clientY, axis: '', el: e.target as Element, trail: [], done: false, stopped, held: false };
     },
     { passive: true },
   );
@@ -525,9 +507,13 @@ if (rail && track) {
       const dx = touch.x - t.clientX;
       const dy = touch.y - t.clientY;
       if (!touch.axis) {
-        // Within a tap's wobble, leave the touch alone: holding back even those tiny moves makes
-        // Chrome on Android treat the touch as something other than a tap, so a card wouldn't open
-        // (it only showed its hover look). Past that, it's a swipe, and ours.
+        // Hold the swipe from its very first move: let even one go and Chrome starts its own scroll,
+        // and the first card can't hold any more. (A tap whose wobble we held back is opened by
+        // us when the finger lifts, below: Chrome would no longer count it as a tap.)
+        if (e.cancelable && !ownsSideways(touch.el)) {
+          e.preventDefault();
+          touch.held = true;
+        }
         if (Math.hypot(dx, dy) < 8) return;
         touch.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
         if ((touch.axis === 'x' && ownsSideways(touch.el)) || !e.cancelable) return void (touch = null);
@@ -549,9 +535,18 @@ if (rail && track) {
   );
   const endTouch = (e: TouchEvent) => {
     if (!touch || ![...e.changedTouches].some((c) => c.identifier === touch!.id)) return;
-    const { axis, trail, done, stopped } = touch;
+    const { axis, trail, done, stopped, held, el } = touch;
     touch = null;
     if (axis || stopped) noClickUntil = performance.now() + 350;
+    // A tap (no swipe): if we held back its little wobble, the browser won't click, so we do.
+    if (!axis && !stopped && held && e.type === 'touchend' && e.cancelable) {
+      const target = el?.closest<HTMLElement>('a[href], button');
+      if (target) {
+        e.preventDefault(); // and no second click from the browser
+        target.click();
+      }
+      return;
+    }
     if (!axis || done || e.type === 'touchcancel') return;
     // the swipe's speed over its last moments; none if the finger was held still before lifting
     const now = performance.now();
@@ -564,7 +559,7 @@ if (rail && track) {
     if (v < 0 && scrollY <= railTop() + 0.5) return;
     fling(v, axis);
   };
-  addEventListener('touchend', endTouch, { passive: true });
+  addEventListener('touchend', endTouch, { passive: false });
   addEventListener('touchcancel', endTouch, { passive: true });
   // the tap that ends a swipe, or stops a fling, doesn't open a card
   addEventListener(
