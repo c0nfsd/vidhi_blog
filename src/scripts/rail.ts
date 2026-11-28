@@ -185,20 +185,61 @@ if (rail && track) {
     scrollTo({ top: railTop() + want, behavior: reduceMotion ? 'auto' : 'smooth' });
   });
 
-  /* Opening a card: the card itself grows into the entry's page (a shared page transition,
-     picked up by the Reading Room in Base.astro). */
+  /* Opening a card: it glides up into the entry's heading (a shared page transition, picked up
+     by the Reading Room in Base.astro).
+     What glides is an exact copy, laid over the card as you leave, never the card itself: a page
+     transition lifts its moving piece out of the picture of the rest of the page, and Chrome on
+     Android reuses that picture for its back gesture. Lifting the card itself left a card-shaped
+     hole there, which showed on the way back (the card vanishing, then popping in). */
+  let opening: HTMLAnchorElement | null = null;
+  let glider: HTMLElement | null = null;
   track.addEventListener('click', (e) => {
     const card = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.rail-card');
     if (!card || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
-    card.style.viewTransitionName = 'entry-sheet';
+    opening = card;
     try {
       sessionStorage.setItem('vidhi:morph', new URL(card.href).pathname);
     } catch {}
   });
-  // coming back (Back button): no card should still claim the shared name
+  addEventListener('pageswap', (e) => {
+    const ev = e as Event & { viewTransition?: unknown };
+    const card = opening;
+    opening = null;
+    if (!ev.viewTransition || !card) return;
+    const r = card.getBoundingClientRect();
+    const copy = card.cloneNode(true) as HTMLElement;
+    copy.setAttribute('aria-hidden', 'true');
+    copy.removeAttribute('href');
+    copy.classList.remove('is-from', 'is-back');
+    Object.assign(copy.style, {
+      position: 'fixed',
+      left: `${r.left}px`,
+      top: `${r.top}px`,
+      width: `${r.width}px`,
+      height: `${r.height}px`,
+      minHeight: '0',
+      maxHeight: 'none',
+      margin: '0',
+      transform: 'none',
+      transition: 'none',
+      animation: 'none',
+      zIndex: '5',
+      pointerEvents: 'none',
+      viewTransitionName: 'entry-sheet',
+    });
+    // in the pinned panel: styled just like the card, but outside the row, which is shifted with a
+    // transform (inside it, a fixed position would be measured from the row, not the screen)
+    (rail.querySelector('.rail-pin') ?? document.body).append(copy);
+    glider = copy;
+  });
+  // the copy has done its job once the page is left (and is never there on the way back)
+  const dropGlider = () => {
+    glider?.remove();
+    glider = null;
+  };
+  addEventListener('pagehide', dropGlider);
   addEventListener('pageshow', () => {
-    for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
+    dropGlider();
     welcomeBack();
   });
 

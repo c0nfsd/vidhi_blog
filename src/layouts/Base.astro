@@ -135,7 +135,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         if (!e.viewTransition || !want || want !== location.pathname || !sheet || !head) return;
         sheet.style.animation = 'none'; // the page fades in around the growing card instead
         head.style.viewTransitionName = 'entry-sheet';
-        e.viewTransition.finished.finally(() => (head.style.viewTransitionName = ''));
+        document.documentElement.classList.add('vt-card');
+        e.viewTransition.finished.finally(() => {
+          head.style.viewTransitionName = '';
+          document.documentElement.classList.remove('vt-card');
+        });
       });
     </script>
   </head>

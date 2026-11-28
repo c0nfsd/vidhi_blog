@@ -271,6 +271,11 @@ html.back-to-rail .hero {
   animation-duration: 1.15s;
   animation-timing-function: var(--vt-in);
 }
+/* what glides is a copy laid over the card (rail.ts), so the card itself stays in the picture of
+   the Contents being left: that picture goes quickly, so only the gliding card is noticed */
+html.vt-card::view-transition-old(root) {
+  animation: vt-leave 0.2s var(--vt-out) both;
+}
 /* each face keeps its own size (no stretched text): the box resizes around them */
 ::view-transition-old(entry-sheet),
 ::view-transition-new(entry-sheet) {
