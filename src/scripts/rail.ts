@@ -117,22 +117,32 @@ if (rail && track) {
   try {
     history.scrollRestoration = 'manual';
   } catch {}
+  // How far along the row you were (not the raw scroll position: the book above changes height
+  // as its fonts arrive, which would land you somewhere else along the row).
   addEventListener('pagehide', () => {
     try {
       sessionStorage.setItem('vidhi:homeY', String(Math.round(scrollY)));
+      sessionStorage.setItem('vidhi:homeInto', String(Math.round(scrollY - railTop())));
     } catch {}
   });
   {
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    let y = NaN;
+    let into = NaN;
     try {
-      y = Number(sessionStorage.getItem('vidhi:homeY'));
+      into = Number(sessionStorage.getItem('vidhi:homeInto') ?? NaN);
     } catch {}
-    if (nav?.type === 'back_forward' && y > 0 && !location.hash) {
-      scrollTo(0, y);
-      read();
-      x = target;
-      draw();
+    if (nav?.type === 'back_forward' && Number.isFinite(into) && !location.hash) {
+      const place = () => {
+        scrollTo(0, railTop() + into);
+        read();
+        x = target;
+        draw();
+      };
+      place();
+      // keep the row where it was while the fonts settle, unless you've started moving
+      let moved = false;
+      for (const ev of ['touchstart', 'wheel', 'keydown', 'mousedown'] as const) addEventListener(ev, () => (moved = true), { once: true, passive: true });
+      document.fonts?.ready.then(() => !moved && requestAnimationFrame(() => !moved && place()));
     }
     document.documentElement.classList.remove('back-to-rail');
   }
@@ -227,7 +237,9 @@ if (rail && track) {
         });
         seen.forEach((c, i) => {
           c.style.setProperty('--i', String(i));
-          c.classList.add(new URL(c.href).pathname === from ? 'is-from' : 'is-back');
+          const mine = new URL(c.href).pathname === from;
+          if (mine && c.classList.contains('morph-target')) return; // the heading is shrinking into it
+          c.classList.add(mine ? 'is-from' : 'is-back');
           setTimeout(() => c.classList.remove('is-from', 'is-back'), 1500);
         });
         show(); // the cards on screen now carry their own way in

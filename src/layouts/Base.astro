@@ -105,21 +105,45 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           // coming back to where you were on the Contents: rail.ts puts the page back there
           // itself (phones restore the scroll too late), so keep the book out of sight meanwhile
           const nav = performance.getEntriesByType('navigation')[0];
-          if (nav && nav.type === 'back_forward' && Number(sessionStorage.getItem('vidhi:homeY')) > innerHeight * 0.6)
+          if (nav && nav.type === 'back_forward' && Number(sessionStorage.getItem('vidhi:homeY')) > innerHeight * 0.6) {
             html.classList.add('back-to-rail');
+            // hold the first frame until the Contents is back in place (ContentsRail.astro)
+            document.write('<link rel="expect" href="#rail-placed" blocking="render">');
+          }
         } catch {}
       }
-      // Back on the home page: the book or the card animates itself back in, so skip the
-      // browser's own cross-fade, which would hide most of it.
+      // Back on the home page. If the entry's heading was handed over and its Contents card is on
+      // screen, the heading shrinks back into the card (the reverse of opening it). Otherwise the
+      // book or the card animates itself back in (book.ts, rail.ts), so skip the browser's own
+      // cross-fade, which would hide most of that.
       addEventListener('pagereveal', (e) => {
+        if (location.pathname !== '/') return;
         const c = document.documentElement.classList;
         let read = null;
+        let morph = null;
         try {
           read = sessionStorage.getItem('vidhi:lastRead');
+          morph = sessionStorage.getItem('vidhi:morphBack');
+          sessionStorage.removeItem('vidhi:morphBack');
         } catch {}
+        if (!e.viewTransition) return;
+        if (morph) {
+          const card = [...document.querySelectorAll('a.rail-card')].find((a) => new URL(a.href).pathname === morph);
+          const r = card && card.getBoundingClientRect();
+          if (r && r.width && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight) {
+            card.classList.add('morph-target');
+            card.style.viewTransitionName = 'entry-sheet';
+            c.add('morph-back');
+            e.viewTransition.finished.finally(() => {
+              card.style.viewTransitionName = '';
+              card.classList.remove('morph-target');
+              c.remove('morph-back');
+            });
+            return;
+          }
+        }
         const back = c.contains('back-to-book') || c.contains('back-from-entry') || c.contains('vidhi-back') || read || document.querySelector('.hero.opening');
-        if (e.viewTransition && location.pathname === '/' && back)
-          e.viewTransition.skipTransition();
+        if (back) e.viewTransition.skipTransition();
       });
       // A Contents card that was clicked grows into this entry's heading (title into title).
       addEventListener('pagereveal', (e) => {

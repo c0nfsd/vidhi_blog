@@ -119,6 +119,26 @@ let i = 0;
     <div class="rail-progress" aria-hidden="true"><span></span></div>
   </div>
 </section>
+{/* Back on the Contents (a reload, not a cache restore): put the page and the row back where
+    they were before the first frame, so a Contents card is in place for the entry's heading to
+    shrink back into. rail.ts takes over from here. The first frame waits for #rail-placed. */}
+<script is:inline>
+  (function () {
+    try {
+      var nav = performance.getEntriesByType('navigation')[0];
+      var into = Number(sessionStorage.getItem('vidhi:homeInto'));
+      if (!nav || nav.type !== 'back_forward' || !(into >= 0) || location.hash) return;
+      var rail = document.querySelector('[data-rail]');
+      var track = rail.querySelector('[data-rail-track]');
+      var travel = Math.max(0, track.scrollWidth - innerWidth, into);
+      rail.style.height = innerHeight + travel + 'px';
+      history.scrollRestoration = 'manual';
+      scrollTo(0, rail.getBoundingClientRect().top + scrollY + into);
+      track.style.transform = 'translate3d(' + -into + 'px, 0, 0)';
+    } catch (e) {}
+  })();
+</script>
+<span id="rail-placed" hidden></span>
 
 <style>
   .rail {
@@ -771,7 +791,7 @@ let i = 0;
   }
   /* back from reading: the card you read settles back into place, its neighbours rise in after
      (held hidden from the first paint until rail.ts picks out which ones are on screen) */
-  :global(html.back-from-entry) .rail-card {
+  :global(html.back-from-entry) .rail-card:not(:global(.morph-target)) {
     opacity: 0;
   }
   .rail-card:global(.is-from) {
