@@ -118,12 +118,16 @@ $('[data-share]', panel)!.addEventListener('click', async () => {
   }
 });
 
-/* Leaving: the Contents greets you back at the card you were reading (see rail.ts). */
-addEventListener('pagehide', () => {
+/* The Contents greets you back at the card you were reading (see rail.ts). Recorded as soon as
+   the entry opens (and again whenever it's shown), not as you leave: going back, Chrome can show
+   the Contents before this page has had its leaving event, and the card would be the wrong one. */
+const markRead = () => {
   try {
     sessionStorage.setItem('vidhi:lastRead', location.pathname);
   } catch {}
-});
+};
+markRead();
+addEventListener('pageshow', markRead);
 
 /* ---------------- keyboard ---------------- */
 const backLink = $<HTMLAnchorElement>('[data-back]')!;
