@@ -205,6 +205,7 @@ if (rail && track) {
     const ev = e as Event & { viewTransition?: unknown };
     const card = opening;
     opening = null;
+    dropGlider(); // never two
     if (!ev.viewTransition || !card) return;
     const r = card.getBoundingClientRect();
     const copy = card.cloneNode(true) as HTMLElement;
@@ -232,12 +233,14 @@ if (rail && track) {
     (rail.querySelector('.rail-pin') ?? document.body).append(copy);
     glider = copy;
   });
-  // the copy has done its job once the page is left (and is never there on the way back)
-  const dropGlider = () => {
+  // The copy is cleared away when the page comes back, never as it's left: on a phone Chrome keeps
+  // the page in its back/forward cache, and can put it away (pagehide) before it takes its picture
+  // for the transition, so removing the copy then left nothing to glide (the card just faded with
+  // the page, on some taps and not others). Lying exactly over the card, it's never seen meanwhile.
+  function dropGlider() {
     glider?.remove();
     glider = null;
-  };
-  addEventListener('pagehide', dropGlider);
+  }
   addEventListener('pageshow', () => {
     dropGlider();
     welcomeBack();
