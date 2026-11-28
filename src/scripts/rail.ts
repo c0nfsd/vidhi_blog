@@ -199,7 +199,6 @@ if (rail && track) {
   // coming back (Back button): no card should still claim the shared name
   addEventListener('pageshow', (e) => {
     for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
-    restored = e.persisted;
     // restored from the back/forward cache: hide the cards before the restored page is shown
     try {
       if (e.persisted && sessionStorage.getItem('vidhi:lastRead')) document.documentElement.classList.add('back-from-entry');
@@ -209,7 +208,6 @@ if (rail && track) {
 
   /* Back from reading, onto the Contents: the card you were reading settles back into its
      place, and the cards around it rise in after it, so you can see where you were. */
-  let restored = false; // brought back from the browser's back/forward cache
   function welcomeBack() {
     let from: string | null = null;
     try {
@@ -221,12 +219,11 @@ if (rail && track) {
     if (!from || reduceMotion) return show();
     html.classList.add('vidhi-back');
     setTimeout(() => html.classList.remove('vidhi-back'), 2000);
-    // After the browser has put the page back where it was. Restored from the cache on a phone,
-    // Chrome first plays its own back animation over a snapshot of the page: wait it out, or
-    // ours runs unseen beneath it.
-    const wait = restored && matchMedia('(pointer: coarse)').matches ? 380 : 0;
-    setTimeout(() => requestAnimationFrame(() =>
+    // After the browser has put the page back where it was.
+    requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        // the phone animated the way back itself (Base.astro): the cards are simply there
+        if (html.classList.contains('ua-back')) return show();
         if (scrollY < railTop() - innerHeight * 0.4) return show(); // back on the book instead
         read();
         x = target; // the row is already in place, not gliding there
@@ -244,7 +241,7 @@ if (rail && track) {
         });
         show(); // the cards on screen now carry their own way in
       }),
-    ), wait);
+    );
   }
 
   const pinned = () => {
@@ -528,8 +525,9 @@ if (rail && track) {
       const dx = touch.x - t.clientX;
       const dy = touch.y - t.clientY;
       if (!touch.axis) {
-        // Safari only lets a page take a swipe it has held from the first move
-        if (e.cancelable && !ownsSideways(touch.el)) e.preventDefault();
+        // Within a tap's wobble, leave the touch alone: holding back even those tiny moves makes
+        // Chrome on Android treat the touch as something other than a tap, so a card wouldn't open
+        // (it only showed its hover look). Past that, it's a swipe, and ours.
         if (Math.hypot(dx, dy) < 8) return;
         touch.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
         if ((touch.axis === 'x' && ownsSideways(touch.el)) || !e.cancelable) return void (touch = null);

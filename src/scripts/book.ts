@@ -468,11 +468,18 @@ function open(href: string) {
     return;
   }
   session('vidhi:returnPage', String(firstPageOf(view)));
+  // On a touch screen, leave the book as it is: the page transition fades it out anyway, and the
+  // phone's back gesture shows a snapshot of the page as it was left (a faded book there would
+  // pop back in on return).
+  if (reduceMotion || matchMedia('(pointer: coarse)').matches) {
+    location.href = href;
+    return;
+  }
   hero.classList.add('opening');
-  setTimeout(() => (location.href = href), reduceMotion ? 0 : 280);
+  setTimeout(() => (location.href = href), 280);
 }
 /** Back from a page: the reverse of leaving, the book settles back into place as it sharpens. */
-function welcomeBack(restored = false) {
+function welcomeBack() {
   const html = document.documentElement;
   html.classList.add('vidhi-back');
   if (reduceMotion) {
@@ -483,18 +490,20 @@ function welcomeBack(restored = false) {
   // Start it only once the page is really on screen: a slow load (a phone, the dev server) can
   // otherwise spend the whole animation before the first paint, and the book just appears.
   html.classList.add('back-to-book'); // hidden meanwhile
-  // Restored from the cache on a phone, Chrome first plays its own back animation over a
-  // snapshot of the page: wait it out, or ours runs unseen beneath it.
-  const wait = restored && matchMedia('(pointer: coarse)').matches ? 380 : 0;
-  setTimeout(() => afterPaint(() => {
+  afterPaint(() => {
     hero.classList.remove('opening');
+    // the phone animated the way back itself (Base.astro): just be there
+    if (html.classList.contains('ua-back')) {
+      html.classList.remove('back-to-book', 'vidhi-back');
+      return;
+    }
     hero.classList.add('returning');
     html.classList.remove('back-to-book');
     setTimeout(() => {
       hero.classList.remove('returning');
       html.classList.remove('vidhi-back');
     }, 1300);
-  }), wait);
+  });
 }
 /** Runs once the page has been painted (two frames from now). */
 function afterPaint(fn: () => void) {
@@ -502,7 +511,7 @@ function afterPaint(fn: () => void) {
 }
 window.addEventListener('pageshow', (e) => {
   // restored as it was left (eased away): bring it back
-  if (e.persisted && hero.classList.contains('opening')) welcomeBack(true);
+  if (e.persisted && hero.classList.contains('opening')) welcomeBack();
 });
 
 // Switching between phone and desktop widths keeps your place.

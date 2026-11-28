@@ -358,13 +358,22 @@ let i = 0;
       transform 0.45s var(--ease),
       box-shadow 0.45s var(--ease);
   }
-  a.rail-card:hover,
   a.rail-card:focus-visible {
     transform: translateY(calc(var(--lift, 0px) - 8px));
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
       0 28px 50px -22px rgba(29, 31, 34, 0.5),
       0 2px 4px rgba(29, 31, 34, 0.06);
+  }
+  /* lifted under a mouse only: on a touch screen, hover sticks after a tap */
+  @media (hover: hover) {
+    a.rail-card:hover {
+      transform: translateY(calc(var(--lift, 0px) - 8px));
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+        0 28px 50px -22px rgba(29, 31, 34, 0.5),
+        0 2px 4px rgba(29, 31, 34, 0.06);
+    }
   }
   a.rail-card:focus-visible {
     outline: 2px solid var(--blue);
@@ -416,8 +425,10 @@ let i = 0;
     font-size: 1.4rem;
     line-height: 1.35;
   }
-  a.rail-card:hover .rc-title {
-    color: var(--red-tape);
+  @media (hover: hover) {
+    a.rail-card:hover .rc-title {
+      color: var(--red-tape);
+    }
   }
   .rc-pic {
     display: block;

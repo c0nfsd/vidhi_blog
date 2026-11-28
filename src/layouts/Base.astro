@@ -48,6 +48,22 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     {/* Reading Room: hold the first paint until the entry's heading is fully parsed, so a page
         transition can grow the clicked Contents card into it */}
     {skipTo === '#entry' && <link rel="expect" href="#entry-text" blocking="render" />}
+    {/* Preloading, balanced: nothing is fetched when a page opens. A page is fetched in the
+        background only once a reader shows intent: hovering a link for a moment with a mouse,
+        or starting to tap one on a phone. By the time the tap lands it's usually already here.
+        (Browsers that don't know speculation rules just ignore this.) */}
+    <script type="speculationrules" is:inline>
+      {
+        "prefetch": [
+          {
+            "where": {
+              "and": [{ "href_matches": "/*" }, { "not": { "href_matches": "/keystatic*" } }, { "not": { "href_matches": "/api/*" } }]
+            },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
     <slot name="head" />
     <script is:inline>
       // Diagnostics on demand: add ?debug to any address (and ?debug=off to stop) to log what the
@@ -126,7 +142,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           morph = sessionStorage.getItem('vidhi:morphBack');
           sessionStorage.removeItem('vidhi:morphBack');
         } catch {}
-        if (!e.viewTransition) return;
+        if (!e.viewTransition) {
+          // Back on a phone with the back gesture, Chrome plays its own back animation over a
+          // snapshot of this page (and so offers no page transition). Then ours stands aside:
+          // the page is shown just as it was, or it would vanish and animate in again (a flicker).
+          if (read || c.contains('back-to-book') || c.contains('back-from-entry')) {
+            c.add('ua-back');
+            c.remove('back-to-book', 'back-from-entry', 'back-to-rail');
+            setTimeout(() => c.remove('ua-back'), 2000);
+          }
+          return;
+        }
         if (morph) {
           const card = [...document.querySelectorAll('a.rail-card')].find((a) => new URL(a.href).pathname === morph);
           const r = card && card.getBoundingClientRect();
