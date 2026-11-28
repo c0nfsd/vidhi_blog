@@ -66,6 +66,8 @@ interface Cat {
   slot: number; // its place in the box
   hopFrom: number;
   hopTo: number;
+  joinAt: number; // when it joins in walking along with your scroll (each reacts in its own time)
+  gait: number; // 0 standing still … 1 walking (eased, so the legs never snap)
   mouth: SVGEllipseElement;
   dir: 1 | -1;
   state: State;
@@ -247,7 +249,7 @@ if (scene && rail) {
       root, body, walkBody, sitBody, head, tailUp, tailDown, legs, eyes, shut, awake, curl, mouth, sitLeg, paw2: 0, pawAng: null, paw2Ang: null, reel: null,
       x, hop: 0, squash: 1, lean: 0, pivot: 0, pounce: null, paw: 0, arch: 0, reach: 0, yawn: 0, look: null,
       stepping: false, hidden: false, actT: 0, walkV: 0.62, stretchHold: 1150, yawns: true,
-      hideStage: 'in', hideT: 0, slot: 0, hopFrom: 0, hopTo: 0,
+      hideStage: 'in', hideT: 0, slot: 0, hopFrom: 0, hopTo: 0, joinAt: 0, gait: 0,
       traits: { pace: rand(0.88, 1.12), tailHz: rand(0.8, 1.25), tailPhase: rand(0, 6.3), tiltPhase: rand(0, 6.3), blinkEvery: rand(3000, 5200) }, dir: Math.random() < 0.5 ? 1 : -1, state, until: performance.now() + rand(1500, 4000),
       tx: x, phase: rand(0, 6), sit: state === 'sit' ? 1 : 0, blinkAt: performance.now() + rand(1000, 4000),
       zAt: 0, pounces: 0,
@@ -276,7 +278,10 @@ if (scene && rail) {
     const moving = c.state === 'walk' || c.state === 'chase' || c.stepping;
     const s = c.sit;
     // standing ↔ sitting: the body swaps shape halfway, while the head and legs move smoothly
-    const bob = moving ? Math.abs(Math.sin(c.phase)) * 0.8 : 0;
+    c.gait += ((moving ? 1 : 0) - c.gait) * 0.2;
+    if (Math.abs(c.gait - (moving ? 1 : 0)) < 0.01) c.gait = moving ? 1 : 0;
+    const gait = c.gait;
+    const bob = gait ? Math.abs(Math.sin(c.phase)) * 0.8 * gait : 0;
     // squaring up: up on its toes, back arched
     const rise = c.arch * 2.6;
     c.body.setAttribute(
@@ -316,14 +321,14 @@ if (scene && rail) {
     hips.forEach(([hx0, hy0, off], i) => {
       const leg = c.legs[i];
       let x1 = hx0, y1 = hy0 - bob - rise, x2: number, y2: number;
-      if (moving) {
-        const a = Math.sin(c.phase + off) * 0.5;
-        const lift = Math.max(0, Math.cos(c.phase + off)) * 2;
+      // standing still, blended toward the walking stride as it gets going (and back as it stops)
+      x2 = x1;
+      y2 = 0;
+      if (gait) {
+        const a = Math.sin(c.phase + off) * 0.5 * gait;
+        const lift = Math.max(0, Math.cos(c.phase + off)) * 2 * gait;
         x2 = x1 + Math.sin(a) * L;
         y2 = Math.min(0, y1 + Math.cos(a) * L - lift + bob);
-      } else {
-        x2 = x1;
-        y2 = 0;
       }
       // stretching: front paws reach out ahead along the floor
       if (i < 2 && c.reach) x2 += 9 * c.reach;
@@ -371,9 +376,9 @@ if (scene && rail) {
     // the tail: up and swaying when standing, round the feet when sitting
     const tp = c.traits.tailPhase;
     const th = c.traits.tailHz;
-    let sway = moving
-      ? Math.sin(c.phase * 0.5) * 6 + Math.sin(t / 700 + tp) * 1.5
-      : Math.sin((t * th) / 900 + tp) * 6.5 + Math.sin((t * th) / 2300 + tp * 1.7) * 3.5 - 4;
+    const walkSway = Math.sin(c.phase * 0.5) * 6 + Math.sin(t / 700 + tp) * 1.5;
+    const idleSway = Math.sin((t * th) / 900 + tp) * 6.5 + Math.sin((t * th) / 2300 + tp * 1.7) * 3.5 - 4;
+    let sway = idleSway + (walkSway - idleSway) * gait;
     sway += (-20 - sway) * Math.max(c.arch, c.reach * 0.6); // straight up: puffed, or stretched
     const puff = 1 + c.arch * 0.18;
     c.tailUp.setAttribute(
@@ -1129,6 +1134,7 @@ if (scene && rail) {
     rolls: boolean; // ends in the cloud (or just a swat or two and a hop back)
     tumbleFor: number;
     washer: Cat; // who sits to wash after
+    leaving?: boolean; // winding down because you scrolled
   }
   let scuffle: Scuffle | null = null;
   let nextScuffle = performance.now() + rand(14000, 24000);
@@ -1203,9 +1209,15 @@ if (scene && rail) {
   function scuffleFrame(t: number, dt: number, going: boolean) {
     const sc = scuffle!;
     const { a, b, meet, side } = sc;
-    // petted, or sent after the reel, or you're scrolling: it's off
-    if (going || a.state !== 'play' || b.state !== 'play') return endScuffle(t, true);
+    // petted, or sent after the reel: it's off
+    if (a.state !== 'play' || b.state !== 'play') return endScuffle(t, true);
     const e = t - sc.ts;
+    // you're scrolling: it winds down (a cloud pops and they spring apart; squaring up just ends)
+    if (going && !sc.leaving) {
+      sc.leaving = true;
+      if (sc.stage === 'tumble') sc.tumbleFor = Math.min(sc.tumbleFor, e);
+      else if (sc.stage !== 'apart') return endScuffle(t, true);
+    }
     const spotA = meet + side * 26; // face to face, a paw's reach apart
     const spotB = meet - side * 26;
     const next = (stage: Scuffle['stage']) => {
@@ -1343,6 +1355,7 @@ if (scene && rail) {
         }
       }
       if (e > LEAP + 260) {
+        if (sc.leaving) return endScuffle(t, true); // off they go, along with your scroll
         // one washes, unbothered; the other turns round to give it a look
         const w = sc.washer;
         const o = w === a ? b : a;
@@ -1471,6 +1484,10 @@ if (scene && rail) {
   let last = 0;
   let running = false;
   let floorV = 0; // how fast the floor is going by, px/frame (smoothed)
+  let floorSlow = 0; // the same, smoothed more (for legs and facing)
+  let floorDir: 1 | -1 = 1;
+  let going = false; // you're scrolling the Contents
+  let lastGoing = -Infinity;
   let tapeShow = 0;
   function frame(t: number) {
     if (!running) return;
@@ -1482,7 +1499,16 @@ if (scene && rail) {
     lastRailX = railX;
     drift += dx;
     floorV += (dx / Math.max(dt, 0.2) - floorV) * 0.25;
-    const going = Math.abs(floorV) > 0.35;
+    // Scroll events reach a phone unevenly, so the floor's speed jitters: "you're scrolling"
+    // needs a clear start and a short calm to end, and the way the cats face only changes on a
+    // clear change of direction. (Otherwise they flick between walking and standing, left and right.)
+    floorSlow += (floorV - floorSlow) * Math.min(1, 0.1 * dt);
+    if (Math.abs(floorV) > (going ? 0.12 : 0.35)) lastGoing = t;
+    const wasGoing = going;
+    going = t - lastGoing < 220;
+    if (floorSlow > 0.25) floorDir = 1;
+    else if (floorSlow < -0.25) floorDir = -1;
+    if (going && !wasGoing) for (const c of cats) c.joinAt = t + rand(60, 340); // each notices in its own time
     dogFrame(t, dt, going);
     if (scuffle) scuffleFrame(t, dt, going);
     else if (!going && !dog.on && t > nextScuffle) startScuffle(t);
@@ -1564,13 +1590,16 @@ if (scene && rail) {
           c.zAt = t + 1900;
           if (!document.hidden) heart(c.x + c.dir * 10, GROUND() - 20, true);
         }
-      } else if (going && c.state !== 'chase') {
-        // you're moving through the Contents: it trots along with you
+      } else if (going && !c.pounce && !c.reel && t >= c.joinAt) {
+        // you're moving through the Contents: whatever it was doing, it gets up and trots
+        // along with you (a pounce or a game already under way finishes first)
+        if (c.state !== 'walk') c.stepping = false;
         c.state = 'walk';
+        c.look = null;
         c.tx = c.x;
         c.until = t + 1200;
-        c.dir = floorV > 0 ? 1 : -1;
-        c.phase += Math.min(0.55, 0.12 + Math.abs(floorV) * 0.06) * dt;
+        c.dir = floorDir;
+        c.phase += Math.min(0.5, 0.12 + Math.abs(floorSlow) * 0.06) * dt;
       } else if (c.state === 'stretch') {
         const e = t - c.actT;
         const hold = 650 + c.stretchHold;

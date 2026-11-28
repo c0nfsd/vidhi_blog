@@ -230,6 +230,10 @@ main {
 @view-transition {
   navigation: auto;
 }
+/* back onto the Contents: the book stays hidden until the page is put back where it was */
+html.back-to-rail .hero {
+  visibility: hidden;
+}
 .site-header {
   view-transition-name: site-header;
 }

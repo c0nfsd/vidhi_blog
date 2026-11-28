@@ -112,6 +112,31 @@ if (rail && track) {
   document.fonts?.ready.then(measure);
   measure();
 
+  /* Where you were. Phones restore the scroll position late (after the first frames), so the
+     page does it itself, at once: leaving remembers it, coming back puts it back. */
+  try {
+    history.scrollRestoration = 'manual';
+  } catch {}
+  addEventListener('pagehide', () => {
+    try {
+      sessionStorage.setItem('vidhi:homeY', String(Math.round(scrollY)));
+    } catch {}
+  });
+  {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    let y = NaN;
+    try {
+      y = Number(sessionStorage.getItem('vidhi:homeY'));
+    } catch {}
+    if (nav?.type === 'back_forward' && y > 0 && !location.hash) {
+      scrollTo(0, y);
+      read();
+      x = target;
+      draw();
+    }
+    document.documentElement.classList.remove('back-to-rail');
+  }
+
   /* Getting here: the down arrow, the header's "contents", or #contents in the address. */
   function goToRail(e?: Event) {
     e?.preventDefault();
@@ -162,8 +187,12 @@ if (rail && track) {
     } catch {}
   });
   // coming back (Back button): no card should still claim the shared name
-  addEventListener('pageshow', () => {
+  addEventListener('pageshow', (e) => {
     for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
+    // restored from the back/forward cache: hide the cards before the restored page is shown
+    try {
+      if (e.persisted && sessionStorage.getItem('vidhi:lastRead')) document.documentElement.classList.add('back-from-entry');
+    } catch {}
     welcomeBack();
   });
 
@@ -175,8 +204,11 @@ if (rail && track) {
       from = sessionStorage.getItem('vidhi:lastRead');
       sessionStorage.removeItem('vidhi:lastRead');
     } catch {}
-    const show = () => document.documentElement.classList.remove('back-from-entry');
+    const html = document.documentElement;
+    const show = () => html.classList.remove('back-from-entry');
     if (!from || reduceMotion) return show();
+    html.classList.add('vidhi-back');
+    setTimeout(() => html.classList.remove('vidhi-back'), 1600);
     // after the browser has put the page back where it was
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -410,6 +442,7 @@ if (rail && track) {
     stopped: boolean; // this touch caught a fling (a tap that stops the row isn't a click)
   } | null = null;
   let flingRaf = 0;
+  let flingV = 0; // the fling's speed now, px/s
   let noClickUntil = 0;
   const stopFling = () => {
     cancelAnimationFrame(flingRaf);
@@ -435,6 +468,7 @@ if (rail && track) {
       last = t;
       const d = v * dt;
       v *= Math.exp(-dt / 0.325); // the phones' own fling slows about like this
+      flingV = v;
       const start = railTop();
       const from = scrollY;
       if (d < 0 && from + d <= start + 0.5) {
@@ -449,14 +483,15 @@ if (rail && track) {
       }
       scrollTo(0, axis === 'x' && d > 0 ? Math.min(start + travel, from + d) : from + d);
       const stuck = Math.abs(d) >= 1 && Math.abs(scrollY - from) < 0.5; // at the end of the row or page
-      flingRaf = Math.abs(v) > 25 && !stuck ? requestAnimationFrame(step) : 0;
+      flingRaf = Math.abs(v) > 40 && !stuck ? requestAnimationFrame(step) : 0;
     };
     flingRaf = requestAnimationFrame(step);
   };
   addEventListener(
     'touchstart',
     (e) => {
-      const stopped = flingRaf !== 0;
+      // a tap that stops a row still moving briskly isn't a click (on a slow drift, it is)
+      const stopped = flingRaf !== 0 && Math.abs(flingV) > 300;
       stopFling();
       touch = null;
       const start = railTop();

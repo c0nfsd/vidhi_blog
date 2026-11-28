@@ -1169,9 +1169,12 @@
   filter: blur(4px);
 }
 /* back from it: the same move in reverse */
-html.back-to-book .sb-book,
+/* held out of sight until the page is actually on screen, then it comes back (book.ts) */
+html.back-to-book .sb-book {
+  opacity: 0;
+}
 .hero.returning .sb-book {
-  animation: book-return 0.95s 0.1s var(--vt-in) both;
+  animation: book-return 1s 0.05s var(--vt-in) both;
 }
 @keyframes book-return {
   from {

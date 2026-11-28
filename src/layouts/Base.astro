@@ -60,10 +60,28 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       // Contents card animates back in from its very first frame (book.ts and rail.ts finish it).
       if (location.pathname === '/') {
         try {
-          if (sessionStorage.getItem('vidhi:returnPage') != null) document.documentElement.classList.add('back-to-book');
-          if (sessionStorage.getItem('vidhi:lastRead')) document.documentElement.classList.add('back-from-entry');
+          const html = document.documentElement;
+          if (sessionStorage.getItem('vidhi:returnPage') != null) html.classList.add('back-to-book');
+          if (sessionStorage.getItem('vidhi:lastRead')) html.classList.add('back-from-entry');
+          // coming back to where you were on the Contents: rail.ts puts the page back there
+          // itself (phones restore the scroll too late), so keep the book out of sight meanwhile
+          const nav = performance.getEntriesByType('navigation')[0];
+          if (nav && nav.type === 'back_forward' && Number(sessionStorage.getItem('vidhi:homeY')) > innerHeight * 0.6)
+            html.classList.add('back-to-rail');
         } catch {}
       }
+      // Back on the home page: the book or the card animates itself back in, so skip the
+      // browser's own cross-fade, which would hide most of it.
+      addEventListener('pagereveal', (e) => {
+        const c = document.documentElement.classList;
+        let read = null;
+        try {
+          read = sessionStorage.getItem('vidhi:lastRead');
+        } catch {}
+        const back = c.contains('back-to-book') || c.contains('back-from-entry') || c.contains('vidhi-back') || read || document.querySelector('.hero.opening');
+        if (e.viewTransition && location.pathname === '/' && back)
+          e.viewTransition.skipTransition();
+      });
       // A Contents card that was clicked grows into this entry's heading (title into title).
       addEventListener('pagereveal', (e) => {
         let want = null;
