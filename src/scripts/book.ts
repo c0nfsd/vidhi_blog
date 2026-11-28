@@ -472,7 +472,7 @@ function open(href: string) {
   setTimeout(() => (location.href = href), reduceMotion ? 0 : 280);
 }
 /** Back from a page: the reverse of leaving, the book settles back into place as it sharpens. */
-function welcomeBack() {
+function welcomeBack(restored = false) {
   const html = document.documentElement;
   html.classList.add('vidhi-back');
   if (reduceMotion) {
@@ -483,7 +483,10 @@ function welcomeBack() {
   // Start it only once the page is really on screen: a slow load (a phone, the dev server) can
   // otherwise spend the whole animation before the first paint, and the book just appears.
   html.classList.add('back-to-book'); // hidden meanwhile
-  afterPaint(() => {
+  // Restored from the cache on a phone, Chrome first plays its own back animation over a
+  // snapshot of the page: wait it out, or ours runs unseen beneath it.
+  const wait = restored && matchMedia('(pointer: coarse)').matches ? 380 : 0;
+  setTimeout(() => afterPaint(() => {
     hero.classList.remove('opening');
     hero.classList.add('returning');
     html.classList.remove('back-to-book');
@@ -491,7 +494,7 @@ function welcomeBack() {
       hero.classList.remove('returning');
       html.classList.remove('vidhi-back');
     }, 1300);
-  });
+  }), wait);
 }
 /** Runs once the page has been painted (two frames from now). */
 function afterPaint(fn: () => void) {
@@ -499,7 +502,7 @@ function afterPaint(fn: () => void) {
 }
 window.addEventListener('pageshow', (e) => {
   // restored as it was left (eased away): bring it back
-  if (e.persisted && hero.classList.contains('opening')) welcomeBack();
+  if (e.persisted && hero.classList.contains('opening')) welcomeBack(true);
 });
 
 // Switching between phone and desktop widths keeps your place.

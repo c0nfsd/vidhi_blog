@@ -50,6 +50,45 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     {skipTo === '#entry' && <link rel="expect" href="#entry-text" blocking="render" />}
     <slot name="head" />
     <script is:inline>
+      // Diagnostics on demand: add ?debug to any address (and ?debug=off to stop) to log what the
+      // browser reports as you move between pages, in a small panel at the bottom of the screen.
+      (function () {
+        try {
+          const q = new URLSearchParams(location.search).get('debug');
+          if (q === 'off') sessionStorage.removeItem('vidhi:debug');
+          else if (q !== null) sessionStorage.setItem('vidhi:debug', '1');
+          if (!sessionStorage.getItem('vidhi:debug')) return;
+          const t0 = performance.now();
+          const log = (m) => {
+            const lines = JSON.parse(sessionStorage.getItem('vidhi:debuglog') || '[]');
+            lines.push(location.pathname.slice(0, 18) + ' ' + Math.round(performance.now() - t0) + 'ms ' + m);
+            sessionStorage.setItem('vidhi:debuglog', JSON.stringify(lines.slice(-14)));
+            const box = document.getElementById('vidhi-debug');
+            if (box) box.textContent = lines.slice(-14).join('\n');
+          };
+          const nav = performance.getEntriesByType('navigation')[0];
+          log('load ' + (nav ? nav.type : '?') + ' html=' + document.documentElement.className);
+          addEventListener('pageshow', (e) => {
+            log('pageshow persisted=' + e.persisted + ' html=' + document.documentElement.className);
+            const book = document.querySelector('.sb-book');
+            [150, 450, 900, 1500].forEach((ms) =>
+              setTimeout(() => {
+                const card = document.querySelector('.rail-card.is-from');
+                log('+' + ms + ' html=' + document.documentElement.className + (book ? ' book=' + (+getComputedStyle(book).opacity).toFixed(2) : '') + (card ? ' card=' + (+getComputedStyle(card).opacity).toFixed(2) : ''));
+              }, ms),
+            );
+          });
+          addEventListener('pagereveal', (e) => log('pagereveal vt=' + !!e.viewTransition));
+          addEventListener('pagehide', (e) => log('pagehide persisted=' + e.persisted));
+          addEventListener('DOMContentLoaded', () => {
+            const box = document.createElement('pre');
+            box.id = 'vidhi-debug';
+            box.style.cssText = 'position:fixed;left:4px;right:4px;bottom:4px;z-index:99999;margin:0;padding:6px;font:10px/1.3 monospace;background:rgba(255,255,255,.92);color:#111;border:1px solid #999;border-radius:6px;white-space:pre-wrap;pointer-events:none;max-height:45vh;overflow:hidden';
+            box.textContent = JSON.parse(sessionStorage.getItem('vidhi:debuglog') || '[]').join('\n');
+            document.body.append(box);
+          });
+        } catch {}
+      })();
       // Page transitions: the header stays put between pages, but only when it's on screen.
       // Scrolled out of view, it would otherwise slide in from above.
       addEventListener('pageswap', (e) => {

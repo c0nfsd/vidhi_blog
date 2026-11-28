@@ -189,6 +189,7 @@ if (rail && track) {
   // coming back (Back button): no card should still claim the shared name
   addEventListener('pageshow', (e) => {
     for (const c of track!.querySelectorAll<HTMLElement>('.rail-card')) c.style.viewTransitionName = '';
+    restored = e.persisted;
     // restored from the back/forward cache: hide the cards before the restored page is shown
     try {
       if (e.persisted && sessionStorage.getItem('vidhi:lastRead')) document.documentElement.classList.add('back-from-entry');
@@ -198,6 +199,7 @@ if (rail && track) {
 
   /* Back from reading, onto the Contents: the card you were reading settles back into its
      place, and the cards around it rise in after it, so you can see where you were. */
+  let restored = false; // brought back from the browser's back/forward cache
   function welcomeBack() {
     let from: string | null = null;
     try {
@@ -208,9 +210,12 @@ if (rail && track) {
     const show = () => html.classList.remove('back-from-entry');
     if (!from || reduceMotion) return show();
     html.classList.add('vidhi-back');
-    setTimeout(() => html.classList.remove('vidhi-back'), 1600);
-    // after the browser has put the page back where it was
-    requestAnimationFrame(() =>
+    setTimeout(() => html.classList.remove('vidhi-back'), 2000);
+    // After the browser has put the page back where it was. Restored from the cache on a phone,
+    // Chrome first plays its own back animation over a snapshot of the page: wait it out, or
+    // ours runs unseen beneath it.
+    const wait = restored && matchMedia('(pointer: coarse)').matches ? 380 : 0;
+    setTimeout(() => requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (scrollY < railTop() - innerHeight * 0.4) return show(); // back on the book instead
         read();
@@ -227,7 +232,7 @@ if (rail && track) {
         });
         show(); // the cards on screen now carry their own way in
       }),
-    );
+    ), wait);
   }
 
   const pinned = () => {
