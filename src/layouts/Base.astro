@@ -35,6 +35,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:type" content="article" />
     {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
     <meta name="theme-color" content="#e6e9ed" />
+    <!-- the site keeps its own colours: no forced dark mode from the browser or Dark Reader -->
+    <meta name="color-scheme" content="only light" />
+    <meta name="darkreader-lock" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
