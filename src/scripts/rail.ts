@@ -80,12 +80,22 @@ if (rail && track) {
     }
   }
 
+  let rowV = 0; // how fast the row is moving to the right, px/s (for the bounce at the start)
+  let rowT = 0;
   function frame() {
     const d = target - x;
+    const before = x;
     x = reduceMotion || Math.abs(d) < 0.4 ? target : x + d * 0.14;
+    const now = performance.now();
+    if (rowT) rowV = ((before - x) / Math.max(1, now - rowT)) * 1000;
+    rowT = now;
     draw();
     if (x !== target) requestAnimationFrame(frame);
-    else ticking = false;
+    else {
+      ticking = false;
+      rowV = 0;
+      rowT = 0;
+    }
   }
 
   function onScroll() {
@@ -170,9 +180,57 @@ if (rail && track) {
   let releaseTimer = 0;
   let watching = 0;
 
+  /* The stretch: as you pull against the first card the row gives a little to the right, like
+     a rubber band, and settles back when you let go. A spring follows the pull every frame, so
+     the motion is continuous however unevenly the scroll events arrive. */
+  let springX = 0; // where the row is drawn, px to the right
+  let springV = 0; // its speed, px/s
+  let springTo = 0; // where the pull wants it
+  let springT = 0;
+  let springing = false;
+  const STIFF = 170; // the spring: firm enough to follow, damped so it never wobbles
+  const DAMP = 2 * Math.sqrt(STIFF);
+  // A fast arrival at the first card: the row carries on past it, slowing as it goes, then
+  // the spring brings it back. Position and speed carry straight over, so there's no halt.
+  let bounce: { t0: number; T: number; p0: number; v0: number; p1: number } | null = null;
+  const springFrame = (t: number) => {
+    const dt = Math.min(0.05, (t - (springT || t)) / 1000);
+    springT = t;
+    if (bounce) {
+      bounce.t0 ||= t - 16.7; // its first frame already moves on (no still frame at the hand-off)
+      const u = Math.min(1, (t - bounce.t0) / 1000 / bounce.T);
+      const { T, p0, v0, p1 } = bounce;
+      // cubic Hermite: from p0 at speed v0 to p1 at rest
+      springX = (2 * u ** 3 - 3 * u ** 2 + 1) * p0 + (u ** 3 - 2 * u ** 2 + u) * T * v0 + (-2 * u ** 3 + 3 * u ** 2) * p1;
+      springV = ((6 * u ** 2 - 6 * u) * p0 + (3 * u ** 2 - 4 * u + 1) * T * v0 + (-6 * u ** 2 + 6 * u) * p1) / T;
+      if (u >= 1) {
+        bounce = null;
+        springV = 0;
+      }
+      track!.style.translate = `${springX.toFixed(2)}px 0`;
+      requestAnimationFrame(springFrame);
+      return;
+    }
+    springV += (STIFF * (springTo - springX) - DAMP * springV) * dt;
+    springX += springV * dt;
+    if (Math.abs(springTo - springX) < 0.05 && Math.abs(springV) < 0.5) {
+      springX = springTo;
+      springV = 0;
+    }
+    track!.style.translate = springX ? `${springX.toFixed(2)}px 0` : '';
+    if (springX !== springTo || springV) requestAnimationFrame(springFrame);
+    else springing = false;
+  };
   const showPull = (stretch: number, cue: number) => {
-    track.style.translate = stretch ? `${(Math.sqrt(stretch) * 70).toFixed(1)}px 0` : '';
+    // in step with the pull, all the way to the moment it lets go (no plateau, no halt)
+    springTo = reduceMotion ? 0 : 60 * stretch;
+    if (!springing && springTo !== springX) {
+      springing = true;
+      springT = 0;
+      requestAnimationFrame(springFrame);
+    }
     rail.style.setProperty('--pull', cue.toFixed(3));
+    rail.toggleAttribute('data-cue', cue > 0); // the cue comes up quickly and fades slowly
   };
   // Keep the stretch and cue in step with the magnet until they settle back to nothing.
   const watch = () => {
@@ -181,34 +239,112 @@ if (rail && track) {
     showPull(stretch, cue);
     if (stretch || cue) watching = window.setTimeout(watch, 90);
   };
-  const land = (start: number) => scrollTo(0, start);
+  const land = (start: number) => {
+    scrollTo(0, start);
+    if (reduceMotion) return;
+    // hand the row's remaining glide and its speed over to the bounce
+    const v = performance.now() - rowT < 60 ? rowV : 0;
+    const lag = x; // how far the row still had to go to reach the first card
+    const p0 = springX - lag;
+    x = target = 0;
+    draw();
+    const v0 = springV + Math.max(0, v);
+    const p1 = Math.min(44, v0 * 0.022); // how far past the card it carries on
+    // the row stays exactly where it was drawn this frame (no jump), now held by the spring
+    springX = p0;
+    track!.style.translate = `${p0.toFixed(2)}px 0`;
+    if (v0 >= 150 || p0 < -2) {
+      const T = Math.min(0.42, Math.max(0.14, (2 * (p1 - p0)) / Math.max(v0, 1)));
+      bounce = { t0: 0, T, p0, v0, p1 };
+    }
+    if (!springing) {
+      springing = true;
+      springT = 0;
+      requestAnimationFrame(springFrame);
+    }
+  };
+  /* Back to the book. Not the browser's smooth scroll: that starts from a standstill and then
+     speeds up, which after the pull reads as a halt and then a lurch. This glide sets off already
+     moving, the way the pull was going, and slows gently into the book. */
+  let glideRaf = 0;
+  const stopGlide = () => {
+    cancelAnimationFrame(glideRaf);
+    glideRaf = 0;
+  };
+  const glideToBook = () => {
+    stopGlide();
+    if (reduceMotion) return scrollTo(0, 0);
+    const from = scrollY;
+    let t0 = 0; // set on the first frame (a frame's time can be a little earlier than now)
+    const dur = Math.min(1150, 700 + from * 0.2);
+    const step = (t: number) => {
+      t0 ||= t;
+      const p = Math.min(1, (t - t0) / dur);
+      scrollTo(0, from * Math.pow(1 - p, 1.8)); // eases out; starts at a moderate speed, not zero
+      glideRaf = p < 1 ? requestAnimationFrame(step) : 0;
+    };
+    glideRaf = requestAnimationFrame(step);
+  };
+  // touching the page or a key takes over from the glide
+  for (const ev of ['touchstart', 'keydown', 'mousedown'] as const) addEventListener(ev, stopGlide, { passive: true });
   const release = () => {
     releasing = true;
     clearTimeout(releaseTimer);
     releaseTimer = window.setTimeout(() => (releasing = false), 1600);
     watch();
-    scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); // back to the book
+    glideToBook();
   };
 
+  /* Every vertical scroll from the start of the row on is ours, down as well as up. Chrome
+     only lets a page hold back a scroll gesture (a trackpad swipe, a quick run of wheel
+     notches) if it took the gesture's very first event: a swipe that began going down, or began
+     below the row, and then came up could not be stopped, so it sailed past the first card and
+     was snapped back (a visible pull-down). Taking them all means the first card always holds.
+     We move the page ourselves, by exactly the amount asked; the row still glides, because it
+     eases after the scroll position. */
+  let freeUntil = 0; // a gesture we couldn't hold: let it carry on to the book, don't snap it back
   addEventListener(
     'wheel',
     (e) => {
-      if (e.deltaY >= 0 || Math.abs(e.deltaY) < Math.abs(e.deltaX) || e.ctrlKey) return;
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX) || e.ctrlKey || !e.deltaY) return;
+      // While gliding to the book, the rest of the upward scroll that started it rides along
+      // (it would only jostle the glide); scrolling down takes back control.
+      if (glideRaf) {
+        if (e.deltaY > 0) stopGlide();
+        else {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+      }
       const now = performance.now();
+      const start = railTop();
+      if (scrollY < start - 1) return; // above the row: the browser scrolls (the book)
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
+      if (e.deltaY > 0) {
+        // down: through the row; past its end (the foot of the page), the browser takes over
+        if (scrollY >= start + travel - 0.5 || !e.cancelable) return;
+        e.preventDefault();
+        scrollTo(0, Math.min(start + travel, scrollY + e.deltaY * unit));
+        return;
+      }
       wheelUpAt = now;
       if (releasing) return;
-      const start = railTop();
-      if (scrollY < start - 1 || scrollY > start + travel + 1) return; // not in the row
-      const dy = -e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
+      if (!e.cancelable) {
+        freeUntil = now + 500; // Chrome won't let us hold this one
+        return;
+      }
+      const dy = -e.deltaY * unit;
       const phase: Phase = scrollY > start + 0.5 ? (scrollY - dy >= start ? 'inside' : 'arrive') : 'edge';
       const action = magnet.up(now, dy, phase);
       e.preventDefault();
       if (action === 'pass') {
-        // Move the page ourselves rather than letting the browser glide it: a glided notch
-        // stacks onto the one before and, on a fast scroll, sails past the first card — the
-        // whole panel slides down to show the book, then snaps back. Stepping exactly can't
-        // overshoot, and the row itself still glides (it eases after the scroll position).
-        scrollTo(0, Math.max(start, scrollY - dy));
+        const to = Math.max(start, scrollY - dy);
+        scrollTo(0, to);
+        if (to - start < 0.5) {
+          land(start);
+          magnet.arrived(now); // came to rest exactly on the first card
+          watch();
+        }
         return;
       }
       if (action === 'land') land(start);
@@ -222,9 +358,11 @@ if (rail && track) {
      can sail past the first card even though no single notch did. Catch it on the scroll. */
   function catchOvershoot() {
     const start = railTop();
-    if (!releasing && lastY >= start - 0.5 && scrollY < start - 0.5 && performance.now() - wheelUpAt < 450) {
+    const now = performance.now();
+    if (!releasing && now > freeUntil && lastY >= start - 0.5 && scrollY < start - 0.5 && now - wheelUpAt < 450) {
       land(start);
       magnet.arrived(performance.now());
+      watch();
     }
     if (releasing && scrollY < start - innerHeight * 0.7) releasing = false;
     if (scrollY > start + 40 && rail!.style.getPropertyValue('--pull') !== '0.000') {

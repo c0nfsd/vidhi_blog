@@ -77,12 +77,13 @@ test('slow steady scroll from inside the row lands, then goes on to the book', (
   assert.notEqual(r.landedAt, null, 'should stop on the first card');
   assert.notEqual(r.releasedAt, null, 'continued slow scrolling must reach the book');
   const held = r.releasedAt! - r.landedAt!;
-  assert.ok(held >= 800 && held <= 2600, `held ${held} ms on the first card`);
+  // a noticeable stop, but not a wall
+  assert.ok(held >= 600 && held <= 1500, `held ${held} ms on the first card`);
 });
 
-test('slow steady scroll from rest on the first card goes to the book after a moment', () => {
+test('a slow, steady scroll from rest on the first card goes to the book quickly', () => {
   const r = play(drag(0, 4000, 190), 0);
-  assert.ok(r.releasedAt! >= 800 && r.releasedAt! <= 2000, `released after ${r.releasedAt} ms`);
+  assert.ok(r.releasedAt! >= 250 && r.releasedAt! <= 800, `released after ${r.releasedAt} ms`);
 });
 
 test('a very slow scroll still gets there', () => {
@@ -103,9 +104,10 @@ test('an aggressive flick arriving from deep in the row stops on the first card'
   assert.equal(r.releasedAt, null);
 });
 
-test('a fast mouse-wheel spin from rest does NOT go to the book', () => {
+test('a mouse-wheel spin from rest goes to the book promptly (it is deliberate)', () => {
   const r = play(spin(0, 12, 40, 100), 0);
-  assert.equal(r.releasedAt, null);
+  assert.notEqual(r.releasedAt, null);
+  assert.ok(r.releasedAt! <= 300, `released after ${r.releasedAt} ms`);
 });
 
 test('a fast mouse-wheel spin arriving from the row stops on the first card', () => {
@@ -120,12 +122,23 @@ test('a spin that comes to rest exactly on the first card still swallows the res
   assert.equal(r.landedAt, 160);
   assert.equal(r.pos, 0);
   assert.equal(r.releasedAt, null);
-  // and the swallowed spin builds no tension: one more notch later only shows the cue
-  assert.equal(play(spin(2000, 1), 0, r.m).releasedAt, null);
+  // it kept going well past the card, so the cue shows: one more notch later lets go
+  assert.equal(play(spin(2000, 1), 0, r.m).releasedAt, 2000);
 });
 
-test('huge single wheel deltas (free-spinning wheels, line mode) do not slip through', () => {
-  const r = play(spin(0, 10, 30, 1200), 0);
+test('a short overshoot tail after arriving does not arm the cue', () => {
+  // 8 notches from 600 px in: lands on the 5th, three more follow
+  const r = play(spin(0, 8, 40, 120), 600);
+  assert.notEqual(r.landedAt, null);
+  assert.equal(r.releasedAt, null);
+  assert.equal(play(spin(2000, 1), 0, r.m).releasedAt, null, 'one later notch only shows the cue');
+});
+
+test('a huge single wheel delta (free-spinning wheel, line mode) does not slip through', () => {
+  assert.equal(play(spin(0, 1, 30, 1200), 0).releasedAt, null);
+  // nor does a run of them that arrives from the row
+  const r = play(spin(0, 10, 30, 1200), 3000);
+  assert.notEqual(r.landedAt, null);
   assert.equal(r.releasedAt, null);
 });
 
@@ -142,10 +155,11 @@ test('two separate flicks go back to the book', () => {
   assert.ok(r.releasedAt! >= 2000);
 });
 
-test('a long, sustained mouse spin goes back to the book', () => {
-  const r = play(spin(0, 60, 40, 100), 0);
+test('a long spin that arrives from the row goes on to the book after a clear stop', () => {
+  const r = play(spin(0, 60, 40, 100), 600);
   assert.notEqual(r.releasedAt, null);
-  assert.ok(r.releasedAt! >= 700, `released after ${r.releasedAt} ms`);
+  const held = r.releasedAt! - r.landedAt!;
+  assert.ok(held >= 600 && held <= 1400, `held ${held} ms`);
 });
 
 test('a flick that arrives, then a continued slow drag, gets to the book', () => {
@@ -172,7 +186,7 @@ test('a notch after the cue has faded only shows the cue again', () => {
 test('stretch grows with a slow pull and stays between 0 and 1', () => {
   const m = new Magnet();
   let last = 0;
-  for (const e of drag(0, 600, 190)) {
+  for (const e of drag(0, 400, 190)) {
     m.up(e.t, e.dy, 'edge');
     const { stretch, cue } = m.look(e.t);
     assert.ok(stretch >= last - 1e-9 && stretch <= 1 && cue >= 0 && cue <= 1);
@@ -206,4 +220,46 @@ test('reset() clears a waiting cue (e.g. scrolling back down into the row)', () 
   assert.equal(m.look(300).cue, 0);
   const r = play(spin(400, 1), 0, m);
   assert.equal(r.releasedAt, null, 'after a reset, one notch must not let go');
+});
+
+/* ---------------- the hint on arriving ---------------- */
+
+test('arriving at the first card shows the cue at once and keeps it up for a while', () => {
+  const r = play(fling(0, 120), 300); // a flick that arrives and coasts out
+  assert.notEqual(r.landedAt, null);
+  assert.equal(r.m.look(r.landedAt! + 50).cue, 1, 'up straight away');
+  assert.equal(r.m.look(r.landedAt! + DEFAULTS.hintFor - 100).cue, 1, 'still up');
+  assert.equal(r.m.look(r.landedAt! + DEFAULTS.hintFor + 600).cue, 0, 'gone after a while');
+});
+
+test('a scroll that ends exactly on the first card shows the cue too', () => {
+  const m = new Magnet();
+  play(spin(0, 5, 40, 120), 600, m); // five notches of 120 px from 600 px in: exactly on the card
+  m.arrived(160); // the page reports the exact landing
+  assert.equal(m.look(1000).cue, 1);
+});
+
+test('scrolling back down into the row takes the cue away', () => {
+  const r = play(fling(0, 120), 300);
+  r.m.reset();
+  assert.equal(r.m.look(r.landedAt! + 200).cue, 0);
+});
+
+test('the cue does not show for scrolling inside the row', () => {
+  const r = play(drag(0, 600, 300), 5000);
+  assert.equal(r.m.look(r.end + 10).cue, 0);
+});
+
+test('after arriving, carrying on scrolling shows the cue but does not stretch the row again', () => {
+  const f = fling(0, 120);
+  const r = play([...f, ...drag(f.at(-1)!.t + 16, 600, 190)], 300);
+  assert.notEqual(r.landedAt, null);
+  const { stretch, cue } = r.m.look(r.end);
+  assert.equal(stretch, 0);
+  assert.equal(cue, 1);
+});
+
+test('while the cue waits for a second scroll, the row rests', () => {
+  const r = play(spin(0, 1), 0);
+  assert.deepEqual(r.m.look(600), { stretch: 0, cue: 1 });
 });

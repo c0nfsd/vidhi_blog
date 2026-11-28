@@ -9,6 +9,8 @@
  *  2. Scrolling on, deliberately, builds TENSION: the row stretches and a cue fades in. Tension
  *     builds at a capped speed, so a single violent flick can't fill it, while a slow, steady
  *     scroll does. Coasting never adds tension. Full tension lets go: back to the book.
+ *     The scroll that arrived needs a firmer pull (it's the one that may be an accident); a new
+ *     scroll from rest on the first card is deliberate, so a light pull is enough.
  *  3. Shortcut: once the cue has shown and that scroll has ended, a second, separate scroll up
  *     (within a couple of seconds) lets go straight away.
  *
@@ -29,21 +31,27 @@ export type Action =
 export interface MagnetOptions {
   gap: number; // ms of quiet that ends one scroll
   absorbArrival: number; // ms after arriving during which the arriving scroll is swallowed
-  tension: number; // px of deliberate pull needed to let go
-  rate: number; // max px per second that tension can build
+  tension: number; // px of pull needed to let go, for a new scroll from rest on the first card
+  rate: number; // max px per second that tension can build, from rest
+  arriveTension: number; // px of pull needed by the scroll that arrived at the first card
+  arriveRate: number; // max px per second for the scroll that arrived
   maxStep: number; // ms: the longest step between events counted toward the rate
   armedFor: number; // ms the cue waits for a second scroll
+  hintFor: number; // ms the cue stays up after arriving at the first card
   secondPull: number; // px of a second scroll that lets go
 }
 
 export const DEFAULTS: MagnetOptions = {
   gap: 220,
-  absorbArrival: 400,
-  tension: 260,
-  rate: 300,
+  absorbArrival: 300,
+  tension: 100,
+  rate: 500,
+  arriveTension: 160,
+  arriveRate: 300,
   maxStep: 100,
   armedFor: 2600,
-  secondPull: 40,
+  hintFor: 1600,
+  secondPull: 20,
 };
 
 /** True when the latest deltas shrink smoothly, like a trackpad coasting after a flick. */
@@ -64,6 +72,7 @@ export class Magnet {
   private landedAt = -Infinity;
   private pullGid = -1; // the scroll building tension
   private pull = 0;
+  private need = DEFAULTS.tension; // how much pull this scroll needs
   private armedGid = -1; // the scroll that showed the cue
   private armedUntil = -Infinity;
   private second = 0;
@@ -119,12 +128,15 @@ export class Magnet {
     }
 
     // 2. deliberate pull builds tension, at a capped speed; coasting adds nothing
+    const arrived = this.gid === this.landedGid;
     if (this.pullGid !== this.gid) {
       this.pullGid = this.gid;
       this.pull = 0;
+      this.need = arrived ? this.o.arriveTension : this.o.tension;
     }
-    if (!coasting) this.pull += Math.min(dy, (this.o.rate * step) / 1000);
-    if (this.pull >= this.o.tension) return this.letGo();
+    const rate = arrived ? this.o.arriveRate : this.o.rate;
+    if (!coasting) this.pull += Math.min(dy, (rate * step) / 1000);
+    if (this.pull >= this.need) return this.letGo();
     return 'hold';
   }
 
@@ -136,6 +148,7 @@ export class Magnet {
 
   /** Call when the page scrolls down into the row again, or anything else resets the edge. */
   reset() {
+    this.landedAt = -Infinity; // and the hint that came with arriving
     this.pull = 0;
     this.pullGid = -1;
     this.armedUntil = -Infinity;
@@ -146,18 +159,25 @@ export class Magnet {
   /** How far the row is stretched (0–1) and how visible the cue is (0–1), at time `now`. */
   look(now: number): { stretch: number; cue: number } {
     if (now - this.lastT >= this.o.gap) this.endScroll();
-    if (now < this.armedUntil) return { stretch: 0.35, cue: 1 };
+    // Arriving at the first card shows the cue straight away and keeps it up for a while, so
+    // there's time to read it, however short the scroll that got here.
+    const hint = now - this.landedAt < this.o.hintFor ? 1 : 0;
+    // The row rests while the cue waits for a second scroll.
+    if (now < this.armedUntil) return { stretch: 0, cue: 1 };
     if (now - this.lastT < this.o.gap && this.pullGid === this.gid && this.pull > 0) {
-      const f = Math.min(1, this.pull / this.o.tension);
-      return { stretch: f, cue: Math.min(1, f * 3) };
+      const f = Math.min(1, this.pull / this.need);
+      // The scroll that arrived already gave the row its bounce: a second stretch on top of it
+      // reads as a separate movement, so only a fresh pull from rest stretches the row.
+      const stretch = this.gid === this.landedGid ? 0 : f;
+      return { stretch, cue: Math.max(hint, Math.min(1, f * 3)) };
     }
-    return { stretch: 0, cue: 0 };
+    return { stretch: 0, cue: hint };
   }
 
   /** A scroll that built tension has ended: arm the cue for a second scroll. The scroll that
       arrived only arms it after a real pull, so the tail of an overshooting spin doesn't. */
   private endScroll() {
-    const needed = this.gid === this.landedGid ? this.o.tension / 3 : 0;
+    const needed = this.gid === this.landedGid ? this.o.arriveTension / 3 : 0;
     if (this.pullGid === this.gid && this.pull > needed && this.armedGid !== this.gid) {
       this.armedGid = this.gid;
       this.armedUntil = this.lastT + this.o.gap + this.o.armedFor;

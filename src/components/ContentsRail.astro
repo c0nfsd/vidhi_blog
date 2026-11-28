@@ -476,9 +476,6 @@ let i = 0;
   }
 
   /* the magnetic start: a cue that fades in while you pull up past the first card */
-  .rail-track {
-    transition: translate 0.5s var(--ease);
-  }
   .rail-pull {
     position: absolute;
     left: 50%;
@@ -488,9 +485,13 @@ let i = 0;
     color: var(--ink-soft);
     transform: translate(-50%, calc((1 - var(--pull, 0)) * 8px));
     opacity: var(--pull, 0);
+    /* comes up quickly, goes away slowly */
     transition:
-      opacity 0.35s var(--ease),
-      transform 0.35s var(--ease);
+      opacity 0.6s var(--ease),
+      transform 0.6s var(--ease);
+  }
+  .rail[data-cue] .rail-pull {
+    transition-duration: 0.3s;
     pointer-events: none;
     white-space: nowrap;
   }
