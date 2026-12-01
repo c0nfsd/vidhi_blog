@@ -60,10 +60,17 @@ function syncPanel() {
   panel.toggleAttribute('data-no-backdrop', s.backdrop === 'none');
 }
 
+// the panel's bottom edge fades while there are more settings below (see reader.css)
+const panelBody = $<HTMLElement>('.panel-body', panel)!;
+const markMore = () => panelBody.toggleAttribute('data-more', panelBody.scrollTop + panelBody.clientHeight < panelBody.scrollHeight - 4);
+panelBody.addEventListener('scroll', markMore, { passive: true });
+addEventListener('resize', () => !panel.hidden && markMore());
+
 function openPanel() {
   syncPanel();
   panel.hidden = false;
   scrim.hidden = false;
+  markMore();
   requestAnimationFrame(() => {
     panel.classList.add('open');
     scrim.classList.add('open');

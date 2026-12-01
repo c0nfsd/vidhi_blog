@@ -27,4 +27,11 @@ export default defineConfig({
   markdown: {
     smartypants: true,
   },
+  vite: {
+    build: {
+      // iPhones a few years old (iOS/Safari 15–17) need -webkit- prefixes for the frosted glass
+      // (backdrop-filter) and the fades (mask-image); aiming the CSS at them makes the build add them.
+      cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari15', 'ios15'],
+    },
+  },
 });

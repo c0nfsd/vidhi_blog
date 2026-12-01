@@ -679,6 +679,11 @@
   padding: 4px 16px 16px;
   overscroll-behavior: contain;
 }
+/* more settings below: the bottom edge fades, so it's clear the panel scrolls (phones hide the
+   scrollbar until you touch it) */
+.panel-body[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+}
 .panel section {
   padding: 14px 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
