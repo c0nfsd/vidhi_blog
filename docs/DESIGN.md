@@ -79,18 +79,22 @@ Captions follow the Matthew Yu look: small, uppercase, widely letter-spaced. For
 
 ## 4. Site map
 
+As built (2 Dec 2026):
+
 ```
-/                     The Book (home)
+/                     The Book, with the sideways Contents below it (/#contents)
+/?tag=<subject>       The Contents filtered to one subject
 /read/<slug>          Reading Room for one post
-/contents             Contents (also inside the book)
-/index                Index of subjects, A–Z
-/shelf                Plain list view of all posts (filter by Part, language, tag)
-/search               Search (also a pop-over)
-/bookmarks            Reader's saved posts (stored in their browser)
 /preface              About the author
 /feed.xml             RSS
-/<yyyy>/<mm>/<slug>.html   Old Blogger URLs → redirect to /read/<slug>
+/sitemap-index.xml    Sitemap
+/<yyyy>/<mm>/<slug>.html, /search, /search/label/*, /p/*
+                      Old Blogger addresses → redirected (vercel.json, from scripts/blogger-redirects.txt)
 ```
+
+Planned, not built: an Index of subjects and Search (phase 3). The separate /contents, /shelf and
+/bookmarks pages were dropped: the Contents lives on the home page, and bookmarks were dropped on
+27 Nov 2026.
 
 ## 5. The Book (home)
 

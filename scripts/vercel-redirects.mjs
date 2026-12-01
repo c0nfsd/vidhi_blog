@@ -1,6 +1,6 @@
 /*
- * Vercel ignores public/_redirects (that's a Netlify/Cloudflare format), so the same 301s are
- * written into vercel.json. The migration script calls this; it can also be run on its own:
+ * The old Blogger addresses and where they now go are listed in scripts/blogger-redirects.txt
+ * (one `/from /to 301` per line); this writes them into vercel.json, which is what Vercel reads. The migration script calls this; it can also be run on its own:
  *   node scripts/vercel-redirects.mjs
  */
 import fs from 'node:fs/promises';
@@ -36,7 +36,7 @@ export async function writeVercelJson(redirectLines) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const lines = (await fs.readFile(path.join(ROOT, 'public', '_redirects'), 'utf8')).split('\n');
+  const lines = (await fs.readFile(path.join(ROOT, 'scripts', 'blogger-redirects.txt'), 'utf8')).split('\n');
   await writeVercelJson(lines);
   console.log('vercel.json redirects written');
 }

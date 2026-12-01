@@ -10,11 +10,6 @@ export default defineConfig({
   // The Writing Desk is Pages CMS (app.pagescms.org, set up by .pages.yml): it edits the files in
   // the GitHub repository and Vercel rebuilds the site, so the site itself stays fully static.
   integrations: [sitemap()],
-  redirects: {
-    // Contents now lives below the book on the home page.
-    '/contents': '/#contents',
-    '/shelf': '/#contents',
-  },
   markdown: {
     smartypants: true,
   },

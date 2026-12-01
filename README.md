@@ -4,7 +4,7 @@ A living blog shaped like a book. The full design is in [docs/DESIGN.md](docs/DE
 
 **Phase 1 (done):** all 25 Blogger posts migrated, the Reading Room with its "Aa" reading settings, the Contents / Shelf / Preface pages, RSS, redirects from the old Blogger addresses, and the Writing Desk.
 **Phase 2 (done):** the home page is an open sketchbook, styled after matthewyu.dev: a cool grey stage, Jost lettering, and the title in blue blurred behind the book. It opens on title and preface, then the contents (every entry in order under its year; each line turns to it), then one spread per entry (blue number, red citation stamp, opening lines) and the next, unwritten entry. It has a custom page-turn (one leaf turning on the spine), a motion-blurred riffle intro once per visit that lands on the newest chapter, and a single-page swipe view on phones.
-**Contents:** scrolling down from the book (or the ↓ arrow, or "contents" in the header) pins the screen and slides every entry past as a card, tied along a red-tape thread; vertical scrolling and sideways trackpad swipes both move it. Its bar sorts newest/oldest and jumps to any year; a subject tag in an entry opens it filtered (`/?tag=law#contents`). `/contents/` and the old `/shelf/` forward here.
+**Contents:** scrolling down from the book (or the ↓ arrow, or "contents" in the header) pins the screen and slides every entry past as a card, tied along a red-tape thread; vertical scrolling and sideways trackpad swipes both move it. Its bar sorts newest/oldest and jumps to any year; a subject tag in an entry opens it filtered (`/?tag=law#contents`).
 **Next:** phase 3, search and the Index of subjects.
 
 ## Everyday use
@@ -45,7 +45,7 @@ npm run migrate -- --force # re-imports everything (overwrites edits!)
 - Reads the public Blogger feed.
 - Converts every post to Markdown, keeping poem lines and stanzas.
 - Downloads the images.
-- Writes `public/_redirects` so old `wanderingheurist.blogspot.com/yyyy/mm/*.html` addresses go to the new pages.
+- Writes `scripts/blogger-redirects.txt` (and `vercel.json` from it) so old `wanderingheurist.blogspot.com/yyyy/mm/*.html` addresses go to the new pages.
 - Checks the post count and per-post word counts, and writes `scripts/migration-report.json`.
 
 Three old posts were images of text. Typed transcriptions (in `scripts/transcripts.mjs`) are added under each image so they can be searched and read in any font. **Please proofread them.**

@@ -8,7 +8,7 @@
  * Output:
  *   src/content/posts/<slug>.md      one file per post (frontmatter + Markdown body)
  *   public/media/<slug>/<n>.<ext>    images downloaded from Blogger (no hotlinking)
- *   public/_redirects                 old Blogger URLs → new /read/<slug> (301)
+ *   scripts/blogger-redirects.txt     old Blogger URLs → new /read/<slug> (301), copied into vercel.json
  *   scripts/migration-report.json     counts used to verify nothing was lost
  *
  * Re-running is safe: existing post files are NOT overwritten unless --force is passed,
@@ -247,8 +247,7 @@ for (const e of entries) {
 
 // Blogger's own archive/label URLs → sensible new homes
 redirects.push('/search/label/* /?tag=:splat#contents 301', '/search /#contents 301', '/p/* / 301');
-await fs.mkdir(path.join(ROOT, 'public'), { recursive: true });
-await fs.writeFile(path.join(ROOT, 'public', '_redirects'), redirects.join('\n') + '\n');
+await fs.writeFile(path.join(ROOT, 'scripts', 'blogger-redirects.txt'), redirects.join('\n') + '\n');
 await writeVercelJson(redirects); // the same redirects, for Vercel
 await fs.writeFile(path.join(ROOT, 'scripts', 'migration-report.json'), JSON.stringify(report, null, 2) + '\n');
 
