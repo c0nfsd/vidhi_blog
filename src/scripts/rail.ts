@@ -196,6 +196,10 @@ if (rail && track) {
   track.addEventListener('click', (e) => {
     const card = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.rail-card');
     if (!card || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    // On a phone or tablet the card doesn't glide: the page simply cross-fades to the entry.
+    // A shared-element glide is a lot to ask of a phone browser, and Chrome's own back-gesture
+    // handling on Android made it unreliable (cards gliding on some taps and not others).
+    if (matchMedia('(pointer: coarse)').matches) return;
     opening = card;
     try {
       sessionStorage.setItem('vidhi:morph', new URL(card.href).pathname);
