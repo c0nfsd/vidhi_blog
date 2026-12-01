@@ -239,6 +239,12 @@ let i = 0;
   .rail-tag-name {
     color: var(--red-tape);
   }
+  /* letter-spacing pulls Devanagari apart (its letters join up), so a Hindi subject is set close */
+  .rail-tag-name:lang(hi) {
+    font-family: 'Mukta', var(--font-ui);
+    letter-spacing: 0.02em;
+    font-size: 0.8rem;
+  }
   .rail-tag button {
     border: 0;
     background: none;

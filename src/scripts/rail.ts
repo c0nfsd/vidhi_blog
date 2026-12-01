@@ -771,7 +771,9 @@ if (rail && track) {
     tagBox.hidden = !t;
     shownTag = tag;
     setIntro();
-    rail!.querySelector('[data-tag-name]')!.textContent = tag;
+    const name = rail!.querySelector<HTMLElement>('[data-tag-name]')!;
+    name.textContent = tag;
+    name.lang = /[\u0900-\u097F]/.test(tag) ? 'hi' : ''; // a Hindi subject: see .rail-tag-name
     count.textContent = t ? `${shown} ${shown === 1 ? 'entry' : 'entries'}` : allCount;
     shownYear = '';
     measure();
