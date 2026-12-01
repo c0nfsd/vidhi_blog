@@ -663,15 +663,20 @@
   border-top: 1px solid rgba(0, 0, 0, 0.07);
 }
 .panel-close {
+  /* a drawn cross, centred exactly (a text × sits differently in each font, and iOS pads buttons) */
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.05);
-  font-size: 20px;
-  line-height: 1;
   cursor: pointer;
   color: inherit;
+}
+.panel-close svg {
+  display: block;
 }
 .panel-body {
   flex: 1;
