@@ -1,0 +1,35 @@
+# Publishes what the author saves in the Writing Desk (Pages CMS).
+#
+# Vercel's free (Hobby) plan only deploys a private repository's commits when they're made by the
+# owner's account; a desk save is made by the author's, so Vercel blocks it ("the commit author did
+# not have contributing access"). This calls a Vercel deploy hook instead, which builds main with the
+# project's own settings.
+#
+# The owner's own pushes already deploy through Vercel's GitHub connection, so they're skipped here
+# (no double builds). Needs the repository secret VERCEL_DEPLOY_HOOK (Vercel → vidhi-blog →
+# Settings → Git → Deploy Hooks, branch main). See docs/WRITING.md, "For the maintainer".
+name: Publish desk saves
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" in the Actions tab rebuilds the site by hand
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.author.username != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Vercel to build main
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::The VERCEL_DEPLOY_HOOK secret is missing (see docs/WRITING.md, For the maintainer)."
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "$HOOK"

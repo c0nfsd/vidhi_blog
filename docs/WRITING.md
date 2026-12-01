@@ -69,6 +69,17 @@ person who looks after the site.
 4. Try it: add an entry with **Draft** ticked and save. Check that a commit appears on `main` and
    that Vercel deploys. The draft must not appear on the site. Then delete the test entry.
 5. Invite the author by email under the repository's **Collaborators** settings in Pages CMS.
+6. Let desk saves publish. Vercel's free plan won't deploy a private repository's commits made by
+   anyone but the owner, so a GitHub Action calls a Vercel deploy hook for them instead
+   (`.github/workflows/publish-desk-saves.yml`). Set it up once:
+   - Vercel → **vidhi-blog** → **Settings** → **Git** → **Deploy Hooks**: name it `pages-cms`,
+     branch `main`, then **Create Hook** and copy the URL.
+   - GitHub → **c0nfsd/vidhi_blog** → **Settings** → **Secrets and variables** → **Actions** →
+     **New repository secret**: name `VERCEL_DEPLOY_HOOK`, value the URL.
+   - Treat the URL like a password: anyone who has it can start a build.
+
+   A desk save then shows a red ✗ from Vercel on its commit in GitHub (the blocked build) and a
+   green ✓ from **Publish desk saves**. The second one is the build that went live.
 
 How it fits together: Pages CMS commits to `main`, and Vercel builds every push to `main`. The
 site's content rules (`src/content.config.ts`) accept anything the desk writes. A build that fails
