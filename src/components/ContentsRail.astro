@@ -61,6 +61,7 @@ let i = 0;
       </p>
       <p class="caps rail-count" data-count>{all.length} entries · {first} – {last}</p>
     </div>
+    <p class="rail-pull caps" aria-hidden="true">↑ keep scrolling up for the book</p>
 
     <div class="rail-track" data-rail-track>
       <div class="rail-intro">
@@ -114,7 +115,6 @@ let i = 0;
       </div>
     </div>
 
-    <p class="rail-pull caps" aria-hidden="true">↑ keep scrolling up for the book</p>
     <div class="rail-cats" data-cats></div>
     <div class="rail-progress" aria-hidden="true"><span></span></div>
   </div>
@@ -508,15 +508,20 @@ let i = 0;
 
   /* the magnetic start: a cue that fades in while you pull up past the first card */
   .rail-pull {
-    position: absolute;
-    left: 50%;
-    top: 64px;
+    /* just under the bar, however many lines the bar takes (on a phone it wraps, and a tag
+       you've picked adds a line): takes no room itself, so the row doesn't move */
+    position: relative;
+    z-index: 2;
+    flex: none;
+    align-self: center;
+    height: 0;
+    top: 14px;
     margin: 0;
     font-size: 0.62rem;
     color: var(--ink-soft);
     white-space: nowrap; /* one line, all the way through its fade (not just while it's up) */
     pointer-events: none;
-    transform: translate(-50%, calc((1 - var(--pull, 0)) * 8px));
+    transform: translateY(calc((1 - var(--pull, 0)) * 8px));
     opacity: var(--pull, 0);
     /* comes up quickly, goes away slowly */
     transition:
