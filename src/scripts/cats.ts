@@ -209,8 +209,15 @@ if (scene && rail) {
     el('path', { d: 'M7 -14.5v6.5l1.4-1.3 1.4 1.3v-6.5', class: 'tape' }, g); // a red ribbon marker
   }
   function inkwell(g: SVGGElement) {
-    el('path', { d: 'M-6 0v-6q0-2 2-2.6v-2h8v2q2 .6 2 2.6v6z', class: 'ln fill' }, g);
-    el('path', { d: 'M1 -11 L10 -30 q2 -3 1 1 L3 -10', class: 'ln faint' }, g); // the quill
+    // a squat glass pot, half full of ink, with a quill standing in it
+    el('path', { d: 'M3 -19Q1.6 -31 12.4 -37Q13.6 -26 3 -19z', class: 'ln fill' }, g); // the feather
+    el('path', { d: 'M6.6 -25l-1.4-1.4 M8.5 -29l-1.2-1.2 M5.6 -23l1.6-1 M7.5 -27l1.6-1.1 M9.5 -31l1.2-1', class: 'ln faint barb' }, g);
+    el('path', { d: 'M0 -11.5L12.4 -37', class: 'ln' }, g); // its shaft
+    el('path', { d: 'M-7 0h14q1.6 0 1.6-1.6v-4.6q0-3.6-5-4.8h-7.2q-5 1.2-5 4.8v4.6q0 1.6 1.6 1.6z', class: 'ln fill' }, g);
+    el('path', { d: 'M-7.6 -1.4v-3.8q3.8-1.2 7.6-.2t7.6-.2v3.8q0 .8-.8 .8h-13.6q-.8 0-.8-.8z', class: 'ink' }, g); // the ink
+    el('path', { d: 'M-5.6 -9.2q-1 .8-1 2.2', class: 'ln glint' }, g);
+    el('rect', { x: -3.2, y: -13.6, width: 6.4, height: 2.6, class: 'ln fill' }, g); // the neck
+    el('rect', { x: -4.4, y: -15.4, width: 8.8, height: 2, rx: 0.8, class: 'ln fill' }, g); // and its lip
   }
   function cup(g: SVGGElement) {
     el('path', { d: 'M-6 -8h11l-1.5 8h-8z', class: 'ln fill' }, g);
