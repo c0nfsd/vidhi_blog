@@ -45,6 +45,19 @@ const bodyLang = d.lang === 'hi' ? 'hi' : 'en';
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
         <span class="caps">The book</span>
       </a>
+      <script is:inline>
+        // Opened from the Contents (not the book): back says so, and goes there (see rail.ts)
+        (function () {
+          try {
+            var f = JSON.parse(sessionStorage.getItem('vidhi:from') || 'null');
+            if (!f || f.from !== 'contents' || f.path !== location.pathname) return;
+            var a = document.currentScript.previousElementSibling;
+            a.href = '/#contents';
+            a.title = 'Back to the Contents (Esc)';
+            a.querySelector('.caps').textContent = 'Contents';
+          } catch (e) {}
+        })();
+      </script>
       <p class="caps bar-where">
         <span>No. {chapter.number}</span>
         <span aria-hidden="true"> · </span>

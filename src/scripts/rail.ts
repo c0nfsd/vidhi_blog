@@ -195,7 +195,12 @@ if (rail && track) {
   let glider: HTMLElement | null = null;
   track.addEventListener('click', (e) => {
     const card = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.rail-card');
-    if (!card || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (!card || e.button !== 0) return;
+    // the entry's back button says "Contents", and comes back here (see read/[slug].astro)
+    try {
+      sessionStorage.setItem('vidhi:from', JSON.stringify({ path: new URL(card.href).pathname, from: 'contents' }));
+    } catch {}
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     // On a phone or tablet the card doesn't glide: the page simply cross-fades to the entry.
     // A shared-element glide is a lot to ask of a phone browser, and Chrome's own back-gesture
     // handling on Android made it unreliable (cards gliding on some taps and not others).

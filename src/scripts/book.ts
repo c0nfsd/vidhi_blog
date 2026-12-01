@@ -468,6 +468,7 @@ function open(href: string) {
     return;
   }
   session('vidhi:returnPage', String(firstPageOf(view)));
+  session('vidhi:from', JSON.stringify({ path: new URL(href, location.href).pathname, from: 'book' }));
   // On a touch screen, leave the book as it is: the page transition fades it out anyway, and the
   // phone's back gesture shows a snapshot of the page as it was left (a faded book there would
   // pop back in on return).
