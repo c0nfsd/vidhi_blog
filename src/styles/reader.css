@@ -903,6 +903,10 @@
   .is-story .prose {
     text-align: left;
   }
+  /* the column fills the screen here, so its width has nothing to change */
+  .slider-width {
+    display: none;
+  }
   /* Settings become a bottom sheet */
   .panel {
     top: auto;

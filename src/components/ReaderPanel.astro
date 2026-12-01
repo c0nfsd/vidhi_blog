@@ -88,7 +88,7 @@ const sliders = [
       <h3 class="caps">Text</h3>
       {
         sliders.map((s) => (
-          <label class="slider">
+          <label class={`slider slider-${s.key}`}>
             <span>{s.label}</span>
             <input type="range" min={s.min} max={s.max} step={s.step} data-range={s.key} data-unit={s.unit} />
             <output data-out={s.key} />
