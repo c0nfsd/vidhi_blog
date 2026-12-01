@@ -16,8 +16,7 @@ Open **Writings** and add a new entry. Fill in:
 
 | Field | What to put |
 |---|---|
-| **Title** | The title, in English or Hindi. |
-| **File name** | Becomes the entry's web address: `vidhi-blog.vercel.app/read/<this>/`. It's filled in from the title. Short and in English letters is easiest to share (e.g. `subah-ki-dhoop`). A Hindi title also works (`सुबह-की-धूप`). **Choose it once**: changing it later would break links people have saved. |
+| **Title** | The title, in English or Hindi. The entry's web address is made from it when you first save (*Desk Test* → `/read/desk-test/`, *सुबह की धूप* → `/read/सुबह-की-धूप/`) and never changes after, even if you edit the title, so links people have saved keep working. |
 | **Publish date** | The date shown on the entry. The book is in date order. |
 | **Form** | *Essay*, *Poem*, *Letter* or *Story*. Poems are centred and keep every line. |
 | **Language** | *English*, *हिन्दी* or *Mixed*. This picks the right fonts. |

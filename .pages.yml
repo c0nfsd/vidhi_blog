@@ -20,9 +20,12 @@ content:
     type: collection
     path: src/content/posts
     format: yaml-frontmatter
+    # The file name, and so the web address (/read/<name>/), is made from the title when the entry
+    # is created, and stays put after. It isn't offered in the form: typing a name there without
+    # ".md" makes the save fail ("Entry extension does not match its content schema").
     filename:
       template: '{primary}.md'
-      field: create # the web address can be set when the entry is made (and stays put after)
+      field: false
     view:
       primary: title
       fields: [title, date, type, draft]
