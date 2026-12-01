@@ -89,6 +89,9 @@ interface ReelPlay {
   side: 1 | -1; // which way it's playing
   push: number; // nudge: how long it pushes, ms
   tossed: boolean;
+  back: boolean; // toss: back over its shoulder (out of a corner)
+  bops: number; // toss: how many times it bats it back up before it lands
+  bopT: number; // when the last bop was
 }
 type ReelMove = ReelPlay['kind'] | 'pounce';
 
@@ -110,6 +113,12 @@ const easeOut = (u: number) => 1 - (1 - u) ** 3;
 
 if (scene && rail) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* The cats' own clock: it only runs while they're on screen. (Otherwise everything that was
+     "due" while you were reading the book or another page would happen the moment you came
+     back: the dog, a scuffle and a game all at once.) */
+  let pausedFor = 0;
+  let stoppedAt = performance.now(); // not running until the Contents is in view
+  const now = () => (stoppedAt ? stoppedAt : performance.now()) - pausedFor;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('aria-hidden', 'true');
   scene.append(svg);
@@ -250,8 +259,8 @@ if (scene && rail) {
       x, hop: 0, squash: 1, lean: 0, pivot: 0, pounce: null, paw: 0, arch: 0, reach: 0, yawn: 0, look: null,
       stepping: false, hidden: false, actT: 0, walkV: 0.62, stretchHold: 1150, yawns: true,
       hideStage: 'in', hideT: 0, slot: 0, hopFrom: 0, hopTo: 0, joinAt: 0, gait: 0,
-      traits: { pace: rand(0.88, 1.12), tailHz: rand(0.8, 1.25), tailPhase: rand(0, 6.3), tiltPhase: rand(0, 6.3), blinkEvery: rand(3000, 5200) }, dir: Math.random() < 0.5 ? 1 : -1, state, until: performance.now() + rand(1500, 4000),
-      tx: x, phase: rand(0, 6), sit: state === 'sit' ? 1 : 0, blinkAt: performance.now() + rand(1000, 4000),
+      traits: { pace: rand(0.88, 1.12), tailHz: rand(0.8, 1.25), tailPhase: rand(0, 6.3), tiltPhase: rand(0, 6.3), blinkEvery: rand(3000, 5200) }, dir: Math.random() < 0.5 ? 1 : -1, state, until: now() + rand(1500, 4000),
+      tx: x, phase: rand(0, 6), sit: state === 'sit' ? 1 : 0, blinkAt: now() + rand(1000, 4000),
       zAt: 0, pounces: 0,
     };
   }
@@ -275,7 +284,7 @@ if (scene && rail) {
       return;
     }
 
-    const moving = c.state === 'walk' || c.state === 'chase' || c.stepping;
+    const moving = c.state === 'walk' || c.stepping; // (a cat at play says when its feet are going)
     const s = c.sit;
     // standing ↔ sitting: the body swaps shape halfway, while the head and legs move smoothly
     c.gait += ((moving ? 1 : 0) - c.gait) * 0.2;
@@ -330,6 +339,13 @@ if (scene && rail) {
         x2 = x1 + Math.sin(a) * L;
         y2 = Math.min(0, y1 + Math.cos(a) * L - lift + bob);
       }
+      // in the air in a pounce: front paws reaching out ahead, back legs pushing off behind
+      if (c.pounce && c.hop > 0.5) {
+        const ex = Math.min(1, c.hop / 6);
+        const a = (i < 2 ? 0.95 : -0.85) * ex;
+        x2 += (x1 + Math.sin(a) * L - x2) * ex;
+        y2 += (y1 + Math.cos(a) * L - y2) * ex;
+      }
       // stretching: front paws reach out ahead along the floor
       if (i < 2 && c.reach) x2 += 9 * c.reach;
       // leaning on the floor (a crouch, a stretch): every foot that's down stays on the floor
@@ -380,6 +396,7 @@ if (scene && rail) {
     const idleSway = Math.sin((t * th) / 900 + tp) * 6.5 + Math.sin((t * th) / 2300 + tp * 1.7) * 3.5 - 4;
     let sway = idleSway + (walkSway - idleSway) * gait;
     sway += (-20 - sway) * Math.max(c.arch, c.reach * 0.6); // straight up: puffed, or stretched
+    if (c.pounce && !c.hop) sway += Math.sin(t / 65) * 4; // the tip twitching, about to pounce
     const puff = 1 + c.arch * 0.18;
     c.tailUp.setAttribute(
       'transform',
@@ -473,7 +490,7 @@ if (scene && rail) {
   }
   svg.addEventListener('pointerdown', (e) => {
     const target = e.target as Element;
-    const t = performance.now();
+    const t = now();
     // The reel is tiny and a cat is often right beside it (or drawn over it): a tap within
     // a fingertip of the reel flicks the reel, even if it lands on the cat.
     const r = svg.getBoundingClientRect();
@@ -507,7 +524,7 @@ if (scene && rail) {
     if (e.pointerType !== 'mouse') return;
     const r = svg.getBoundingClientRect();
     const px = e.clientX - r.left;
-    const t = performance.now();
+    const t = now();
     for (const c of cats) {
       if (Math.abs(c.x - px) > 70 || ['sleep', 'chase', 'love'].includes(c.state)) continue;
       if (Math.abs(c.x - px) > 6) c.dir = px > c.x ? 1 : -1;
@@ -523,10 +540,11 @@ if (scene && rail) {
      with little alternating taps, sit and pat it so it bounces, scoop it up into the air and
      pounce as it lands, or push it along with its nose. After a few goes it loses interest. */
   let forced: ReelMove | null = null; // (dev only) the next move
+  let forcedBops: number | null = null;
   /* Nobody needs to flick it: every so often a cat that isn't busy remembers the reel and goes
      over to play with it on its own (usually whoever's nearest, now and then one from across
      the room). */
-  let nextPlay = performance.now() + rand(5000, 11000);
+  let nextPlay = now() + rand(5000, 11000);
   function startPlay(t: number) {
     nextPlay = t + rand(11000, 24000);
     if (W < 160 || Math.abs(ball.vx) > 0.05 || cats.some((c) => c.state === 'chase')) return;
@@ -543,35 +561,54 @@ if (scene && rail) {
     c.until = t + 12000;
   }
   const roomAhead = (dir: number) => (dir > 0 ? W - BALL_EDGE - ball.x : ball.x - BALL_EDGE);
+  // which way the reel is from a cat (it doesn't spin round while the reel is right under it)
+  const faceReel = (c: Cat) => {
+    if (Math.abs(ball.x - c.x) > 5) c.dir = ball.x > c.x ? 1 : -1;
+  };
+  // the head's tilt to look at the reel, wherever it is
+  const lookAtReel = (c: Cat) =>
+    clamp((Math.atan2(GROUND() - 4.6 + ball.y - (GROUND() - 24 - c.hop), Math.max(6, Math.abs(ball.x - c.x) - 14)) * 180) / Math.PI, -45, 30);
+  // never leaps backwards: the landing is always on the side it's facing
+  const ahead = (c: Cat, from: number, x: number) => inside(c.dir > 0 ? Math.max(from, x) : Math.min(from, x));
   function pounceAt(c: Cat, t: number, bat: number) {
     c.reel = null;
+    c.stepping = false;
+    c.pawAng = c.paw2Ang = null;
+    faceReel(c);
+    c.until = Math.max(c.until, t + 4000); // it isn't called away in mid-air
     c.pounce = {
-      t0: t, from: c.x, to: inside(ball.x - c.dir * 7), bat, batted: false,
-      crouch: rand(170, 330) / c.traits.pace, leap: rand(320, 400), height: rand(7, 11), wiggle: rand(32, 46),
+      t0: t, from: c.x, to: ahead(c, c.x, ball.x - c.dir * 7), bat, batted: false,
+      crouch: rand(200, 340) / c.traits.pace, leap: rand(330, 410), height: rand(8, 12), wiggle: rand(32, 46),
     };
   }
   function startReelMove(c: Cat, t: number) {
     c.pounces++;
     c.until = t + 9000;
-    // against a wall it plays the reel back out into the room, not into the wall
-    const nearWall = ball.x < EDGE + 14 ? 1 : ball.x > W - EDGE - 14 ? -1 : 0;
-    const side = (nearWall || c.dir) as 1 | -1;
+    faceReel(c);
+    c.stepping = false;
+    // facing a wall with the reel against it: it scoops it back out, or pats it
+    const room = roomAhead(c.dir);
+    const cornered = room < 40;
     let move: ReelMove | 'done';
     if (forced) move = forced;
-    else if (c.pounces > 4 || (c.pounces > 1 && Math.random() < 0.15)) move = 'done';
+    else if (c.pounces > 5 || (c.pounces > 2 && Math.random() < 0.2)) move = 'done';
+    else if (cornered) move = Math.random() < 0.7 ? 'toss' : 'pat';
     else {
       const r = Math.random();
-      move = r < 0.3 ? 'pounce' : r < 0.5 ? 'dribble' : r < 0.67 ? 'pat' : r < 0.84 ? 'toss' : 'nudge';
-      if ((move === 'dribble' || move === 'nudge') && roomAhead(side) < 90) move = 'pat';
+      move = r < 0.2 ? 'pounce' : r < 0.36 ? 'dribble' : r < 0.5 ? 'pat' : r < 0.84 ? 'toss' : 'nudge';
     }
+    // no room ahead to push it along: it scoops it up instead
+    if ((move === 'dribble' || move === 'nudge') && room < 90) move = cornered || Math.random() < 0.6 ? 'toss' : 'pat';
     forced = null;
     if (move === 'done') return pounceAt(c, t, 0); // one last pretend swipe, then it sits
-    if (move === 'pounce') return pounceAt(c, t, side * rand(2.5, 4.5));
-    c.dir = side;
+    if (move === 'pounce') return pounceAt(c, t, (cornered ? -c.dir : c.dir) * rand(2.5, 4.5));
+    const side = c.dir;
     let at = move === 'pat' ? rand(250, 350) : rand(260, 340);
     const n = move === 'pat' ? 3 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 4);
     const beats = Array.from({ length: n }, (_, i) => (i ? (at += move === 'pat' ? rand(260, 380) : rand(380, 520)) : at));
-    c.reel = { kind: move, t0: t, beats, hit: 0, side, push: rand(900, 1500), tossed: false };
+    const back = move === 'toss' && (cornered || Math.random() < 0.2);
+    const bops = move === 'toss' ? forcedBops ?? pick([0, 1, 1, 2]) : 0;
+    c.reel = { kind: move, t0: t, beats, hit: 0, side, push: rand(900, 1500), tossed: false, back, bops, bopT: 0 };
   }
   /* A paw's tap around a beat (x = ms from it): it lifts up and forward, slaps down onto the reel
      on the beat, rests there a moment, and goes back. Returns [how far out, angle]. */
@@ -598,7 +635,12 @@ if (scene && rail) {
     c.reel = null;
     c.pawAng = c.paw2Ang = null;
     c.stepping = false;
-    if (then === 'pounce') return pounceAt(c, t, c.dir * rand(2.5, 4));
+    // too far off to leap at: it runs after it instead
+    if (then === 'pounce' && Math.abs(ball.x - c.x) > 55) then = 'chase';
+    if (then === 'pounce') {
+      faceReel(c);
+      return pounceAt(c, t, (roomAhead(c.dir) < 40 ? -c.dir : c.dir) * rand(2.5, 4));
+    }
     if (then === 'sit') {
       c.state = 'sit';
       c.until = t + rand(2500, 4500);
@@ -608,9 +650,7 @@ if (scene && rail) {
     const p = c.reel!;
     const e = t - p.t0;
     const last = p.beats[p.beats.length - 1];
-    const headY = GROUND() - 24;
-    const lookAtReel = () =>
-      clamp((Math.atan2(GROUND() - 4.6 + ball.y - headY, Math.max(6, Math.abs(ball.x - c.x) - 14)) * 180) / Math.PI, -45, 30);
+    const look = () => lookAtReel(c);
 
     if (p.kind === 'dribble') {
       // trotting along behind the reel, tapping it on, left paw, right paw
@@ -622,7 +662,7 @@ if (scene && rail) {
       c.stepping = Math.abs(d) > 0.6;
       c.phase += 0.3 * sp * dt;
       paws(c, p.beats, e, 1.5, 0.75);
-      c.look = lookAtReel() * 0.6;
+      c.look = look() * 0.6;
       c.squash = 0.97;
       if (p.hit < p.beats.length && e >= p.beats[p.hit]) {
         p.hit++;
@@ -635,12 +675,12 @@ if (scene && rail) {
       if (e > last + 450) return endReel(c, t, Math.random() < 0.4 ? 'pounce' : 'sit');
     } else if (p.kind === 'pat') {
       // sitting down beside it and patting it, so it bounces and spins
+      faceReel(c);
       const want = inside(ball.x - c.dir * 15);
       c.x += clamp(want - c.x, -0.4 * dt, 0.4 * dt);
-      c.dir = ball.x > c.x ? 1 : -1;
       c.sit += (1 - c.sit) * Math.min(1, 0.14 * dt);
       paws(c, p.beats, e, 2.1, 1.05);
-      c.look = lookAtReel();
+      c.look = look();
       c.lean = 2 * Math.max(c.paw, c.paw2);
       if (p.hit < p.beats.length && e >= p.beats[p.hit]) {
         p.hit++;
@@ -652,36 +692,89 @@ if (scene && rail) {
       }
       if (e > last + 550) return endReel(c, t, Math.random() < 0.35 ? 'pounce' : 'sit');
     } else if (p.kind === 'toss') {
-      // low, a paw under it, and up it goes: it watches it fly, and pounces as it lands
-      const want = inside(ball.x - c.dir * 13);
-      if (!p.tossed) c.x += clamp(want - c.x, -0.5 * dt, 0.5 * dt);
-      if (e < 230) {
-        const u = easeOut(e / 230);
-        c.squash = 1 - 0.1 * u;
-        c.lean = 5 * u;
-        c.look = lookAtReel();
-      } else if (e < 420) {
-        const u = (e - 230) / 190;
-        c.paw = Math.sin(Math.PI * Math.min(1, u * 1.25));
-        c.squash = 0.9 + 0.14 * easeOut(u);
-        c.lean = 5 - 12 * easeOut(u);
-        if (!p.tossed && u > 0.35) {
+      /* Down low, a paw scooped under it, and up it goes (on ahead, or back over its shoulder out
+         of a corner). It rears up on its hind legs to meet it, may bop it back up once or twice
+         with both paws, and pounces on it when it lands. */
+      const CR = 300;
+      const SC = 230;
+      if (e < CR) {
+        // in close and low, a wiggle of the haunches
+        c.x += clamp(inside(ball.x - c.dir * 13) - c.x, -0.5 * dt, 0.5 * dt);
+        const u = easeOut(e / CR);
+        c.squash = 1 - 0.12 * u;
+        c.lean = 5 * u + Math.sin(e / 38) * 0.9 * u;
+        c.pivot = 0;
+        c.hop = 0;
+        c.look = look();
+      } else if (e < CR + SC) {
+        // the scoop: the paw sweeps in low under it and lifts
+        const u = (e - CR) / SC;
+        c.paw = Math.sin(Math.PI * Math.min(1, u * 1.1));
+        c.pawAng = 0.3 + 2.3 * easeInOut(u);
+        c.squash = 0.88 + 0.16 * easeOut(u);
+        c.lean = 5 - 15 * easeOut(u);
+        c.pivot = -8;
+        if (!p.tossed && u > 0.4) {
           p.tossed = true;
-          if (Math.abs(ball.x - c.x) < 24) {
-            ball.vy = -rand(5.6, 6.8);
-            ball.vx = c.dir * rand(0.25, 0.8);
-            ball.spin += c.dir * 160;
-          }
+          if (Math.abs(ball.x - c.x) < 26) {
+            ball.y = Math.min(ball.y, -1);
+            ball.vy = -rand(6.2, 7.2);
+            ball.vx = p.back ? -c.dir * rand(1.3, 1.7) : c.dir * rand(0.1, 0.5);
+            ball.spin += c.dir * 200;
+          } else p.bops = 0; // missed it
         }
-        c.look = lookAtReel();
+        c.look = look();
       } else {
-        // eyes up, following it all the way, rocking back a little
-        c.paw -= c.paw * Math.min(1, 0.25 * dt);
-        c.squash += (1.03 - c.squash) * 0.15;
-        c.lean += (-6 - c.lean) * 0.12;
-        c.look = lookAtReel();
-        c.dir = ball.x > c.x ? 1 : -1;
-        if ((ball.y === 0 && e > 600) || e > 2600) return endReel(c, t, 'pounce');
+        const air = ball.y < -0.5 || ball.vy < 0;
+        const k = Math.min(1, 0.2 * dt);
+        faceReel(c);
+        const be = t - p.bopT;
+        if (p.bops && air) {
+          // up on its hind legs underneath it, paws ready
+          const d = inside(ball.x - c.dir * 10) - c.x;
+          const sp = Math.min(1, Math.abs(d) * 0.08);
+          c.x += clamp(d, -sp * dt, sp * dt);
+          c.stepping = Math.abs(d) > 2;
+          c.phase += 0.3 * sp * dt;
+          c.pivot = -8;
+          c.pawAng = 2.2;
+          c.paw2Ang = 2.45;
+          if (p.bopT && be < 280) {
+            // the bop: both paws shoot up, with a little spring
+            const s2 = Math.sin((Math.PI * be) / 280);
+            c.paw = c.paw2 = 0.65 + 0.35 * s2;
+            c.pawAng = c.paw2Ang = 2.55;
+            c.hop = 5 * s2;
+            c.lean = -15 - 4 * s2;
+          } else {
+            c.paw += (0.55 - c.paw) * k;
+            c.paw2 += (0.4 - c.paw2) * k;
+            c.lean += (-14 - c.lean) * k;
+            c.hop -= c.hop * k;
+          }
+          c.squash += (1.06 - c.squash) * k;
+          // coming down within reach of its paws: bop!
+          const pawX = c.x + c.dir * 13;
+          if (ball.vy > 0 && ball.y > -32 && ball.y < -14 && Math.abs(ball.x - pawX) < 13 && (!p.bopT || be > 320)) {
+            p.bops--;
+            p.bopT = t;
+            ball.vy = -rand(4.4, 5.4);
+            ball.vx = rand(-0.3, 0.3) + (roomAhead(c.dir) < 40 ? -c.dir * 0.5 : 0);
+            ball.spin += rand(-140, 140);
+            mark('swish', pawX, GROUND() - 30, c.dir);
+          }
+        } else {
+          // eyes on it all the way down, then down on all fours, ready to pounce
+          c.stepping = false;
+          c.paw -= c.paw * k;
+          c.paw2 -= c.paw2 * k;
+          c.hop -= c.hop * k;
+          c.squash += ((air ? 1.03 : 0.95) - c.squash) * k;
+          c.lean += ((air ? -8 : 2) - c.lean) * k;
+          if (!air && Math.abs(c.lean) < 4) return endReel(c, t, 'pounce');
+        }
+        c.look = look();
+        if (e > 4500) return endReel(c, t, 'pounce');
       }
     } else if (p.kind === 'nudge') {
       // head down, pushing it along the floor with its nose, then a flick
@@ -716,7 +809,7 @@ if (scene && rail) {
   let boxW = 0;
   let boxVis = 0; // 0 gone … 1 there
   function placeBox() {
-    const y = GROUND() + (1 - easeOut(boxVis)) * 5; // settles into place as it appears
+    const y = GROUND() + 0.6 + (1 - easeOut(boxVis)) * 5; // settles into place as it appears (its bottom edge over the floor line)
     for (const g of [boxBack, boxFront]) {
       g.setAttribute('transform', `translate(${boxX.toFixed(1)} ${y.toFixed(1)})`);
       g.style.opacity = boxVis.toFixed(3);
@@ -731,9 +824,10 @@ if (scene && rail) {
     const r = boxW / 2;
     boxBack.replaceChildren();
     boxFront.replaceChildren();
+    el('ellipse', { cx: 0, cy: 0, rx: boxW / 2 + 6, ry: 2, class: 'box-shadow' }, boxBack);
     el('path', { d: `M${l + 2} 0V-22H${r - 2}V0z`, class: 'box-in' }, boxBack);
     el('path', { d: `M${l + 3} -22L${l + 7} -30.5L${r - 3} -29.5L${r - 2} -22`, class: 'ln fill box-card' }, boxBack); // the back flap
-    el('rect', { x: l, y: -18, width: boxW, height: 18, rx: 1, class: 'ln fill box-card' }, boxFront);
+    el('path', { d: `M${l} 0V-18H${r}V0z`, class: 'ln fill box-card' }, boxFront); // square at the floor
     el('path', { d: `M${l} -18L${l - 7} -23.5L${l - 5.5} -25.5L${l + 1.5} -18.6`, class: 'ln fill box-card' }, boxFront);
     el('path', { d: `M${r} -18L${r + 6.5} -23L${r + 5.5} -25.5L${r - 1.5} -18.6`, class: 'ln fill box-card' }, boxFront);
     el('path', { d: `M${l + 6} -6h7 M${r - 15} -11h8 M${l + 9} -12h4`, class: 'ln faint' }, boxFront);
@@ -762,7 +856,7 @@ if (scene && rail) {
     nextSniff: 0,
     hearted: false,
     gone: 0, // when it left (cats come out after)
-    next: performance.now() + rand(35000, 70000),
+    next: now() + rand(100000, 160000), // its first visit: after a good while on the Contents
     parts: null as null | Record<string, SVGElement>,
   };
   dog.g.style.display = 'none';
@@ -812,7 +906,7 @@ if (scene && rail) {
     heart(dog.x + dog.dir * 20, GROUND() - 40);
   }
   function startDog(t: number) {
-    dog.next = t + rand(60000, 110000);
+    dog.next = t + rand(210000, 330000); // then only every few minutes
     if (W < 240 || cats.length === 0) return;
     if (scuffle) endScuffle(t, true);
     dog.on = true;
@@ -858,7 +952,7 @@ if (scene && rail) {
       placeBox();
     }
     if (!dog.on) {
-      if (!going && t > dog.next) startDog(t);
+      if (!going && t > dog.next && !cats.some((c) => c.state === 'chase')) startDog(t); // not in the middle of a game
       return;
     }
     const P = dog.parts!;
@@ -1101,7 +1195,7 @@ if (scene && rail) {
   const easeOutBack = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
 
   // little marks that fly off and fade (CSS animates them)
-  function mark(kind: 'star' | 'swish' | 'hiss' | 'alarm' | 'sniff', x: number, y: number, dirX = 1) {
+  function mark(kind: 'star' | 'swish' | 'hiss' | 'alarm' | 'sniff' | 'dust', x: number, y: number, dirX = 1) {
     const g = el('g', { class: `fx-${kind}`, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${dirX} 1)` }, fx);
     const d = {
       star: 'M0 -2.6V2.6M-2.6 0H2.6M-1.7 -1.7L1.7 1.7M-1.7 1.7L1.7 -1.7',
@@ -1109,6 +1203,7 @@ if (scene && rail) {
       hiss: 'M-5 0l2.5-3 2.5 3 2.5-3 2.5 3',
       alarm: 'M0 -7.5L0 -1.8M0 1.4v.1',
       sniff: 'M0 0q1.6-1.6 3.2 0',
+      dust: 'M-3 0q-1.6-2.4-4.4-2.2 M3 0q1.6-2.4 4.4-2.2 M0 -.4v-2.6',
     }[kind];
     const path = el('path', { d }, g);
     if (kind === 'star') {
@@ -1142,7 +1237,7 @@ if (scene && rail) {
     leaving?: boolean; // winding down because you scrolled
   }
   let scuffle: Scuffle | null = null;
-  let nextScuffle = performance.now() + rand(14000, 24000);
+  let nextScuffle = now() + rand(14000, 24000);
   const free = (c: Cat) => ['sit', 'stand', 'groom', 'walk', 'sleep'].includes(c.state) && !c.pounce;
   function startScuffle(t: number) {
     nextScuffle = t + rand(8000, 14000); // if not now, try again in a while
@@ -1385,7 +1480,7 @@ if (scene && rail) {
     dodge: 0,
     wob: [430, 160, 7, 2.4, 1300, 0] as number[], // its flutter: periods, sizes, a drift in speed
     watcher: null as Cat | null,
-    next: performance.now() + rand(20000, 35000),
+    next: now() + rand(20000, 35000),
   };
   {
     const wings = el('g', { class: 'moth-wings' }, moth.g);
@@ -1494,8 +1589,9 @@ if (scene && rail) {
   let going = false; // you're scrolling the Contents
   let lastGoing = -Infinity;
   let tapeShow = 0;
-  function frame(t: number) {
+  function frame(raf: number) {
     if (!running) return;
+    const t = raf - pausedFor;
     const dt = Math.min(50, t - (last || t)) / 16.67; // in 60 fps frames
     last = t;
 
@@ -1577,7 +1673,13 @@ if (scene && rail) {
         c.pounce = null;
         c.hop = 0;
       }
-      if (c.reel && c.state !== 'chase') c.reel = null; // petted mid-play
+      if (c.reel && c.state !== 'chase') {
+        // petted mid-play
+        c.reel = null;
+        c.pawAng = c.paw2Ang = null;
+      }
+      // you've started scrolling: the game's dropped (a pounce in mid-air still lands)
+      if (going && c.reel && t >= c.joinAt) endReel(c, t, 'chase');
       if (!c.pounce && !c.reel && !['play', 'stretch', 'watch', 'hide'].includes(c.state)) relax(c, dt);
 
       if (c.state === 'hide') {
@@ -1635,15 +1737,25 @@ if (scene && rail) {
         const e = t - p.t0;
         const CROUCH = p.crouch;
         const LEAP = p.leap;
+        const k = Math.min(1, 0.3 * dt);
+        // whatever it was doing with its paws (a pat, a scoop) settles as it gathers itself
+        c.paw -= c.paw * k;
+        c.paw2 -= c.paw2 * k;
+        c.sit -= c.sit * Math.min(1, 0.35 * dt);
         if (e < CROUCH) {
           // eyes on the reel, low, a wiggle of the haunches
           const u = e / CROUCH;
           c.squash = 1 - 0.15 * easeOut(u);
           c.lean = Math.sin(e / p.wiggle) * 2.2 * u;
-          c.hop = 0;
-          p.to = inside(ball.x - c.dir * 7); // still aiming as it settles
+          c.pivot = 0;
+          c.hop -= c.hop * k;
+          c.look = lookAtReel(c) * 0.7;
+          p.to = ahead(c, p.from, ball.x - c.dir * 7); // still aiming as it settles
         } else if (e < CROUCH + LEAP) {
           const u = (e - CROUCH) / LEAP;
+          // leads a rolling reel a little, early in the leap
+          if (u < 0.5 && p.bat) p.to += (ahead(c, p.from, ball.x - c.dir * 7) - p.to) * Math.min(1, 0.12 * dt);
+          if (c.look) c.look -= c.look * k;
           c.hop = Math.sin(Math.PI * u) * p.height;
           c.x = p.from + (p.to - p.from) * easeInOut(u);
           // springs out of the crouch into a stretch, then gathers for the landing
@@ -1656,7 +1768,9 @@ if (scene && rail) {
           }
         } else if (e < CROUCH + LEAP + LAND) {
           const u = (e - CROUCH - LEAP) / LAND;
+          if (c.hop) mark('dust', c.x + c.dir * 8, GROUND()); // a little puff where it lands
           c.hop = 0;
+          c.look = null;
           c.x = p.to;
           c.squash = 1 - 0.13 * Math.sin(Math.PI * u) * (1 - 0.4 * u); // a soft landing
           c.lean = 4 * (1 - easeOut(u));
@@ -1670,21 +1784,22 @@ if (scene && rail) {
           }
         }
       } else if (c.state === 'chase') {
-        const d = inside(ball.x - c.dir * 10) - c.x;
-        c.dir = ball.x > c.x ? 1 : -1;
-        if (Math.abs(d) > 4) {
+        faceReel(c);
+        const d = inside(ball.x - c.dir * 12) - c.x;
+        c.stepping = Math.abs(d) > 4;
+        if (c.stepping) {
           // runs flat out, easing off as it closes in (no dead stop before the pounce)
           const top = Math.abs(ball.vx) < 0.05 ? 0.95 : 2.1; // a reel lying still is strolled over to
           const speed = Math.min(top * c.traits.pace, 0.45 + Math.abs(d) * 0.07);
           c.x += clamp(d, -speed * dt, speed * dt);
           c.phase += 0.2 * speed * dt;
         }
-        // a pounce bats it on
-        if (Math.abs(ball.x - c.x) < 24 && Math.abs(ball.vx) < 2.4) {
-          startReelMove(c, t);
-        } else if (Math.abs(ball.vx) < 0.05 && Math.abs(ball.x - c.x) < 22) {
-          c.state = 'sit';
-          c.until = t + rand(2500, 4000);
+        const gap = Math.abs(ball.x - c.x);
+        const still = Math.abs(ball.vx) < 0.5 && ball.y > -2;
+        if (still && gap < 26) startReelMove(c, t); // there: a game with it
+        else if (!still && ball.y > -6 && gap < 34 && Math.abs(ball.vx) < 2.6) {
+          c.pounces++;
+          pounceAt(c, t, c.dir * rand(2.5, 4)); // still rolling: it pounces and bats it on
         }
       }
       // too close to another cat while idling: wander off a little
@@ -1721,7 +1836,7 @@ if (scene && rail) {
     ball.x = clamp(ball.x, BALL_EDGE, Math.max(BALL_EDGE, W - BALL_EDGE));
     drawBox();
     placeFloor();
-    const t = performance.now();
+    const t = now();
     for (const c of cats) draw(c, t);
     ball.g.setAttribute('transform', `translate(${ball.x} ${GROUND() - 4.6})`);
   }
@@ -1735,18 +1850,19 @@ if (scene && rail) {
       moth: () => (moth.next = 0),
       stretch: (i = 0) => {
         const c = cats[i];
-        Object.assign(c, { state: 'stretch', actT: performance.now(), until: performance.now() + 2500 });
+        Object.assign(c, { state: 'stretch', actT: now(), until: now() + 2500 });
       },
       cats: () => cats.map((c) => c.state),
-      reel: (move: ReelMove) => {
+      reel: (move: ReelMove, bops?: number) => {
         forced = move;
+        forcedBops = bops ?? null;
         const c = cats.filter((k) => k.state !== 'sleep').sort((p, q) => Math.abs(p.x - ball.x) - Math.abs(q.x - ball.x))[0];
-        if (c) Object.assign(c, { state: 'chase', pounces: 0, until: performance.now() + 9000, pounce: null, reel: null });
+        if (c) Object.assign(c, { state: 'chase', pounces: 0, until: now() + 9000, pounce: null, reel: null });
       },
       ball: () => ({ x: ball.x, y: ball.y, vx: ball.vx }),
       ballTo: (x: number) => Object.assign(ball, { x, vx: 0, vy: 0, y: 0 }),
       dog: () => (dog.next = 0),
-      spread: () => cats.forEach((c, i) => Object.assign(c, { x: ((i + 0.5) / cats.length) * W, state: 'sit', until: performance.now() + 8000 })),
+      spread: () => cats.forEach((c, i) => Object.assign(c, { x: ((i + 0.5) / cats.length) * W, state: 'sit', until: now() + 8000 })),
     };
   }
 
@@ -1755,11 +1871,17 @@ if (scene && rail) {
     const start = () => {
       if (running || document.hidden) return;
       running = true;
+      pausedFor += performance.now() - stoppedAt;
+      stoppedAt = 0;
       last = 0;
       lastRailX = null;
       requestAnimationFrame(frame);
     };
-    const stop = () => (running = false);
+    const stop = () => {
+      if (!running) return;
+      running = false;
+      stoppedAt = performance.now();
+    };
     let visible = false;
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
