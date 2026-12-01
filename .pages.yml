@@ -12,7 +12,7 @@ settings:
   content:
     merge: true # keep fields this file doesn't list (e.g. legacyUrl from the Blogger migration)
   commit:
-    identity: user # commits are signed with the writer's name
+    identity: app # saves are signed by the Pages CMS app, so no writer's email goes into the public history
 
 content:
   - name: posts
