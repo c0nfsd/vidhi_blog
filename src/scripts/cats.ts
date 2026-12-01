@@ -127,6 +127,10 @@ interface Pounce {
   pin: boolean; // lands on it and holds it (no room to bat it on)
 }
 const LAND = 220;
+// Lying down to sleep: it sits, its head drooping and its eyes closing, then (from CURL_AT) it
+// melts into the curled-up shape over CURL_FADE, sinking slowly into place.
+const CURL_AT = 1100;
+const CURL_FADE = 900;
 const easeInOut = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
 const easeOut = (u: number) => 1 - (1 - u) ** 3;
 const easeOutBack = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
@@ -312,14 +316,14 @@ if (scene && rail) {
     const period = 3400 / c.traits.tailHz ** 0.3;
     const u = (((t + c.traits.tailPhase * 900) / period) % 1 + 1) % 1;
     let b = u < 0.38 ? easeInOut(u / 0.38) : 1 - easeInOut((u - 0.38) / 0.62); // 0 out … 1 in
-    // curling up: it sinks down into place, with a last little wriggle
-    const se = t - c.sleepT;
+    // curling up: it sinks gently down into place as it fades in
+    const se = t - c.sleepT - CURL_AT;
     let sx = 1;
     let sy = 1;
-    if (se < 900) {
-      const k = easeOutBack(se / 900);
-      sx = 1.08 - 0.08 * k;
-      sy = 0.78 + 0.22 * k;
+    if (se < 1400) {
+      const k = easeInOut(Math.max(0, se) / 1400);
+      sx = 0.94 + 0.06 * k;
+      sy = 1.1 - 0.1 * k;
     }
     // its dreams
     if (!c.dreamAt) c.dreamAt = t + rand(3000, 7000);
@@ -348,8 +352,11 @@ if (scene && rail) {
   /** Lays out a cat's limbs for its state at time t. */
   function draw(c: Cat, t: number) {
     const asleep = c.state === 'sleep';
-    c.awake.style.opacity = asleep ? '0' : '1';
-    c.curl.style.opacity = asleep ? '1' : '0';
+    // settling down to sleep (0 → 1), and how far the curled-up shape has faded in
+    const settle = asleep ? easeInOut(clamp((t - c.sleepT) / CURL_AT, 0, 1)) : 0;
+    const curled = asleep ? easeInOut(clamp((t - c.sleepT - CURL_AT) / CURL_FADE, 0, 1)) : 0;
+    c.awake.style.opacity = (1 - curled).toFixed(3);
+    c.curl.style.opacity = curled.toFixed(3);
     const y = GROUND() - c.hop;
     // squash and stretch from the feet, keeping its volume (a crouch is also a little longer)
     const sy = c.squash;
@@ -358,10 +365,8 @@ if (scene && rail) {
       sy !== 1 || c.lean ? ` rotate(${c.lean.toFixed(2)} ${c.pivot} 0) scale(${sx.toFixed(3)} ${sy.toFixed(3)})` : '';
     c.root.style.opacity = c.hidden ? '0' : '';
     c.root.setAttribute('transform', `translate(${c.x.toFixed(1)} ${y.toFixed(1)}) scale(${c.dir} 1)${pose}`);
-    if (asleep) {
-      drawAsleep(c, t);
-      return;
-    }
+    if (asleep) drawAsleep(c, t);
+    if (curled >= 1) return;
 
     const moving = c.state === 'walk' || c.stepping; // (a cat at play says when its feet are going)
     const s = c.sit;
@@ -395,6 +400,11 @@ if (scene && rail) {
     }
     if (c.look != null) tilt2 = c.look;
     tilt2 -= c.yawn * 20; // head back for a yawn
+    if (settle) {
+      // dozing off: the head droops and tucks down
+      tilt2 = tilt2 * (1 - settle) + 10 * settle;
+      hy += 3 * settle;
+    }
     // the head turns to it quickly, but smoothly: one move handing over to the next, or the reel
     // whizzing past, never flicks it from one angle to another
     const hdt = Math.min(100, Math.max(0, t - c.drawnAt));
@@ -495,7 +505,9 @@ if (scene && rail) {
     const blink = t > c.blinkAt && t < c.blinkAt + 140;
     if (t > c.blinkAt + 140)
       c.blinkAt = t + (Math.random() < 0.15 ? 220 : c.traits.blinkEvery * rand(0.55, 1.45)); // sometimes twice
-    const shut = blink || c.state === 'love' || c.yawn > 0.45;
+    const se = t - c.sleepT;
+    const dozing = c.state === 'sleep' && (se > 650 || (se > 250 && se < 420)); // one slow blink, then shut
+    const shut = blink || dozing || c.state === 'love' || c.yawn > 0.45;
     c.eyes.style.opacity = shut ? '0' : '1';
     c.shut.style.opacity = shut ? '1' : '0';
   }
@@ -1910,6 +1922,7 @@ if (scene && rail) {
         // the scuffle moves it (see scuffleFrame)
       } else if (c.state === 'sleep') {
         c.x -= dx; // asleep, it rides the floor along, until the floor carries it to a wall
+        if (t - c.sleepT < CURL_AT + CURL_FADE) c.sit += (1 - c.sit) * Math.min(1, 0.1 * dt); // sits as it dozes off
         if (c.x !== inside(c.x)) {
           c.x = inside(c.x);
           choose(c, t); // nudged awake: it sits up, at the edge
@@ -1917,7 +1930,7 @@ if (scene && rail) {
         }
         if (t > c.zAt) {
           c.zAt = t + rand(1500, 2300);
-          if (!document.hidden && t - c.sleepT > 1200) {
+          if (!document.hidden && t - c.sleepT > CURL_AT + CURL_FADE + 600) {
             const n = c.zN++ % 3;
             heart(c.x + c.dir * (14 + n * 2.5), GROUND() - 22 - n * 2, true, 6.5 + n * 2);
           }
