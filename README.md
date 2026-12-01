@@ -12,24 +12,27 @@ A living blog shaped like a book. The full design is in [docs/DESIGN.md](docs/DE
 ```bash
 npm install        # first time only
 npm run dev        # start the site at http://localhost:4321
+npm test           # includes a check that the Writing Desk matches the site
 ```
 
-| What | Where |
-|---|---|
-| The site | http://localhost:4321 |
-| **Writing Desk** (write, edit, publish) | http://localhost:4321/desk |
+### The Writing Desk (Pages CMS)
 
-### Writing a new post
+Writing happens online at **https://app.pagescms.org**, which edits this GitHub repository directly
+(its fields are set up in `.pages.yml`). Every save is a commit to `main`; Vercel rebuilds and the
+entry is live about a minute later. The site itself stays fully static.
 
-1. Run `npm run dev` and open **/desk**.
-2. Go to **Chapters (posts)** → **+**.
-3. Fill in the title, Form (choose *Poem* to keep every line break), language and tags, then write.
-4. Tick **Draft** to hide the post from the live site until it's ready. Drafts still show while you're running `npm run dev`.
-5. Click **Save**. The post becomes a file in `src/content/posts/` and joins the end of the book, its year in the Contents and RSS automatically. Entry numbers (No. 26…), page numbers and citations are worked out for you.
+- **The author** is invited by email (Settings → Collaborators in Pages CMS) and needs no GitHub
+  account. Their guide is [docs/WRITING.md](docs/WRITING.md).
+- **New entries** join the end of the book, their year in the Contents and RSS automatically. Entry
+  numbers, page numbers and citations are worked out for you.
+- **Drafts** (the Draft box) never appear on the live site; they do show under `npm run dev`.
+- **Images** go to `public/media/`.
+- **Book settings** holds the title, subtitle, dedication, preface and citation prefix.
 
-Images you add in the editor are saved to `public/media/<post>/`.
-
-**Book settings** in the Desk holds the title, subtitle, dedication, preface and citation prefix.
+The site accepts whatever the desk writes (empty fields as nothing, `null` or `""`; `&` saved as
+`&amp;`; line breaks as two trailing spaces or `\`): saving an old entry without changes leaves every
+page as it was. If you change an option list in `src/lib/options.ts`, change `.pages.yml` too
+(`npm test` fails until they match).
 
 ## Migration from Blogger
 
@@ -60,13 +63,12 @@ src/lib/book.ts        book layout: entry numbers, page numbers, contents by yea
 src/styles/            design tokens (global.css) and the Reading Room (reader.css)
 src/scripts/reader.ts  Aa panel, red-tape ruler, focus mode, citation
 public/reader-boot.js  applies a reader's saved look before the page paints
-keystatic.config.ts    the Writing Desk's fields
+.pages.yml             the Writing Desk's fields (Pages CMS)
 ```
 
-## Going live (to do)
+## Going live
 
+- [x] Pushed to GitHub (`c0nfsd/vidhi_blog`) and deployed on Vercel at https://vidhi-blog.vercel.app (every push to `main` deploys).
+- [ ] Connect Pages CMS to the repository and invite the author (see docs/WRITING.md, "For the maintainer").
 - [ ] Buy a domain, and set it as `site` in `astro.config.mjs`.
-- [ ] Push this repository to GitHub.
-- [ ] Connect it to Cloudflare Pages: build command `npm run build`, output folder `dist`.
-- [ ] Switch the Writing Desk to GitHub mode so you can write at `/desk` from anywhere.
 - [ ] Turn on comments (Giscus) under "Marginalia".

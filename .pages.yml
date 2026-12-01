@@ -1,0 +1,149 @@
+# The Writing Desk: Pages CMS (https://pagescms.org) reads this file to build the editor.
+# Every save is a commit to this repository; Vercel rebuilds the site and it's live in a minute.
+#
+# The choices for Form, Language, Backdrop and Paper must match src/lib/options.ts
+# (`npm test` checks that they do).
+
+media:
+  input: public/media
+  output: /media
+
+settings:
+  content:
+    merge: true # keep fields this file doesn't list (e.g. legacyUrl from the Blogger migration)
+  commit:
+    identity: user # commits are signed with the writer's name
+
+content:
+  - name: posts
+    label: Writings
+    type: collection
+    path: src/content/posts
+    format: yaml-frontmatter
+    filename:
+      template: '{primary}.md'
+      field: create # the web address can be set when the entry is made (and stays put after)
+    view:
+      primary: title
+      fields: [title, date, type, draft]
+      sort: [date, title]
+      search: [title, tags]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+
+      - name: date
+        label: Publish date
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+
+      - name: type
+        label: Form
+        description: Poems keep every line break and are centred in the Reading Room.
+        type: select
+        required: true
+        default: essay
+        options:
+          values:
+            - { value: essay, label: Essay }
+            - { value: poem, label: Poem }
+            - { value: letter, label: Letter }
+            - { value: story, label: Story }
+
+      - name: lang
+        label: Language
+        description: Sets the type for Hindi (and the right fonts in the book).
+        type: select
+        required: true
+        default: en
+        options:
+          values:
+            - { value: en, label: English }
+            - { value: hi, label: हिन्दी }
+            - { value: mixed, label: Mixed }
+
+      - name: tags
+        label: Tags
+        description: Subjects. Readers can tap one to see every entry on it. Optional.
+        type: string
+        list: true
+
+      - name: body
+        label: Text
+        description: For a poem, press Shift + Enter at the end of a line and Enter between stanzas.
+        type: rich-text
+
+      - name: draft
+        label: Draft (hidden from the site)
+        description: Tick to save without publishing. Untick when it's ready.
+        type: boolean
+        default: false
+
+      - name: epigraph
+        label: Epigraph
+        description: A line shown on the chapter page of the book. Leave empty to use the first line.
+        type: string
+
+      - name: updated
+        label: Last updated
+        description: Optional. Set it when you revise an entry.
+        type: date
+        options:
+          format: yyyy-MM-dd
+
+      - name: cover
+        label: Cover image
+        description: Optional. Shown when the entry is shared.
+        type: image
+
+      - name: backdrop
+        label: Default backdrop
+        description: How this entry opens. Readers can still change it. Leave empty for the reader's choice.
+        type: select
+        options:
+          values:
+            - { value: none, label: Plain paper }
+            - { value: dusk, label: Dusk }
+            - { value: monsoon, label: Monsoon }
+            - { value: indigo, label: Indigo ink }
+            - { value: marigold, label: Marigold }
+            - { value: chambers, label: Chambers }
+
+      - name: paper
+        label: Default paper
+        description: Leave empty for the reader's choice.
+        type: select
+        options:
+          values:
+            - { value: ivory, label: Ivory }
+            - { value: sepia, label: Sepia }
+            - { value: ledger, label: Ledger }
+            - { value: night, label: Night }
+            - { value: ink, label: Ink }
+
+  - name: site
+    label: Book settings
+    type: file
+    path: src/content/site/settings.yaml
+    format: yaml
+    fields:
+      - { name: title, label: Book title, type: string, required: true }
+      - { name: subtitle, label: Subtitle, type: string }
+      - { name: author, label: Author (as shown), type: string }
+      - name: penName
+        label: Pen name
+        description: Shown large and blurred behind the book on the home page.
+        type: string
+      - name: citationPrefix
+        label: Citation prefix
+        description: e.g. WH → "WH (2024) No. 6"
+        type: string
+      - { name: dedication, label: Dedication, type: text }
+      - { name: preface, label: Preface (About), type: text }

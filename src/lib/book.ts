@@ -26,12 +26,26 @@ export async function getSettings() {
   return entry.data;
 }
 
+// The Writing Desk's editor may write a few characters as HTML entities (& as &amp;) and a stray
+// tag; plain text for the book shows them as the characters they stand for.
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decodeEntities = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === '#') {
+      const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+      return Number.isFinite(n) && n > 0 ? String.fromCodePoint(n) : m;
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+
 const stripMd = (s: string) =>
-  s
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[*_#>`\\]/g, '')
-    .trim();
+  decodeEntities(
+    s
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/<[^>]+>/g, '')
+      .replace(/[*_#>`\\]/g, ''),
+  ).trim();
 
 const isTranscriptLabel = (l: string) => /^transcription of the image/i.test(l);
 

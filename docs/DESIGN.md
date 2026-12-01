@@ -89,7 +89,6 @@ Captions follow the Matthew Yu look: small, uppercase, widely letter-spaced. For
 /bookmarks            Reader's saved posts (stored in their browser)
 /preface              About the author
 /feed.xml             RSS
-/desk                 Writing Desk (private, login)
 /<yyyy>/<mm>/<slug>.html   Old Blogger URLs → redirect to /read/<slug>
 ```
 
@@ -200,7 +199,11 @@ The Preface may mention that the author is an advocate *(open decision: real nam
 
 ## 9. The Writing Desk (admin)
 
-A private `/desk` area. Log in with GitHub; only the author has access.
+**Pages CMS** at app.pagescms.org, set up by `.pages.yml` (changed 2 Dec 2026: Keystatic needed a
+server on Vercel; Pages CMS edits the repository directly, so the site stays fully static). The
+maintainer signs in with GitHub; the author is invited by email and needs no GitHub account. Every
+save is a commit; Vercel rebuilds and the site is live about a minute later. How to write: `docs/WRITING.md`.
+What follows was the original wish list; what's built is in `.pages.yml`.
 
 - **Editor:** distraction-free, with Hindi typing and paste from Google Docs supported.
   - **Poem mode** keeps every line break and stanza.
@@ -280,7 +283,7 @@ After migration, the Blogger blog can show a pinned "We've moved" post linking t
 | Piece | Choice |
 |---|---|
 | Site framework | **Astro** (static, content collections) |
-| Writing Desk | **Keystatic** (Git-based CMS at `/desk`) |
+| Writing Desk | **Pages CMS** (Git-based, hosted at app.pagescms.org; `.pages.yml`) |
 | Page flip | **StPageFlip** + custom styling |
 | Intro riffle and transitions | **GSAP** |
 | Search | **Pagefind** (static, handles Hindi) |

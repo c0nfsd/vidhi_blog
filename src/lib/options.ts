@@ -1,4 +1,5 @@
-/** Shared option lists used by both the site and the Writing Desk. */
+/** The option lists the site knows. The Writing Desk (.pages.yml) offers the same ones: change
+ *  both together (`npm test` checks they match). */
 
 export const TYPES = [
   { value: 'essay', label: 'Essay' },
