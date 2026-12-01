@@ -86,6 +86,8 @@ interface Cat {
   curlEar: SVGPathElement;
   curlTail: SVGGElement;
   sleepT: number; // when it curled up
+  wakeT: number; // when it began uncurling, woken by your scrolling (0: it isn't)
+  rode: number; // px the floor has carried it, asleep, while you scroll
   dreamAt: number; // when the next little stir in its sleep comes
   dream: 'ear' | 'tail' | 'paws' | 'sigh';
   pounces: number;
@@ -131,6 +133,10 @@ const LAND = 220;
 // melts into the curled-up shape over CURL_FADE, sinking slowly into place.
 const CURL_AT = 1100;
 const CURL_FADE = 900;
+// Scrolled along far enough, a sleeper wakes: it uncurls over UNCURL, then gets up and walks.
+const WAKE_AFTER = 50; // px of floor
+const UNCURL = 650;
+const GET_UP = 350;
 const easeInOut = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
 const easeOut = (u: number) => 1 - (1 - u) ** 3;
 const easeOutBack = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
@@ -299,7 +305,7 @@ if (scene && rail) {
 
     return {
       root, body, walkBody, sitBody, head, tailUp, tailDown, legs, eyes, shut, awake, curl, mouth, sitLeg,
-      loaf, curlHead, curlEar, curlTail, sleepT: 0, dreamAt: 0, dream: 'ear', zN: 0, paw2: 0, pawAng: null, paw2Ang: null, reel: null,
+      loaf, curlHead, curlEar, curlTail, sleepT: 0, wakeT: 0, rode: 0, dreamAt: 0, dream: 'ear', zN: 0, paw2: 0, pawAng: null, paw2Ang: null, reel: null,
       x, hop: 0, squash: 1, lean: 0, pivot: 0, pounce: null, paw: 0, arch: 0, reach: 0, yawn: 0, look: null,
       stepping: false, hidden: false, actT: 0, walkV: 0.62, stretchHold: 1150, yawns: true,
       hideStage: 'in', hideT: 0, slot: 0, hopFrom: 0, hopTo: 0, joinAt: 0, gait: 0,
@@ -353,8 +359,14 @@ if (scene && rail) {
   function draw(c: Cat, t: number) {
     const asleep = c.state === 'sleep';
     // settling down to sleep (0 → 1), and how far the curled-up shape has faded in
-    const settle = asleep ? easeInOut(clamp((t - c.sleepT) / CURL_AT, 0, 1)) : 0;
-    const curled = asleep ? easeInOut(clamp((t - c.sleepT - CURL_AT) / CURL_FADE, 0, 1)) : 0;
+    let settle = asleep ? easeInOut(clamp((t - c.sleepT) / CURL_AT, 0, 1)) : 0;
+    let curled = asleep ? easeInOut(clamp((t - c.sleepT - CURL_AT) / CURL_FADE, 0, 1)) : 0;
+    if (asleep && c.wakeT) {
+      // waking: the same, backwards
+      const we = t - c.wakeT;
+      curled = Math.min(curled, 1 - easeInOut(clamp(we / UNCURL, 0, 1)));
+      settle = Math.min(settle, 1 - easeInOut(clamp(we / (UNCURL + GET_UP), 0, 1)));
+    }
     c.awake.style.opacity = (1 - curled).toFixed(3);
     c.curl.style.opacity = curled.toFixed(3);
     const y = GROUND() - c.hop;
@@ -506,7 +518,9 @@ if (scene && rail) {
     if (t > c.blinkAt + 140)
       c.blinkAt = t + (Math.random() < 0.15 ? 220 : c.traits.blinkEvery * rand(0.55, 1.45)); // sometimes twice
     const se = t - c.sleepT;
-    const dozing = c.state === 'sleep' && (se > 650 || (se > 250 && se < 420)); // one slow blink, then shut
+    const we = t - c.wakeT;
+    const dozing =
+      c.state === 'sleep' && (c.wakeT ? we < UNCURL * 0.6 || (we > UNCURL + 80 && we < UNCURL + 220) : se > 650 || (se > 250 && se < 420)); // one slow blink, then shut (waking: open, and a blink)
     const shut = blink || dozing || c.state === 'love' || c.yawn > 0.45;
     c.eyes.style.opacity = shut ? '0' : '1';
     c.shut.style.opacity = shut ? '1' : '0';
@@ -598,6 +612,7 @@ if (scene && rail) {
   function choose(c: Cat, t: number) {
     const r = Math.random();
     if (c.state === 'sleep') {
+      c.wakeT = 0;
       // waking up: as often as not, a long stretch and a yawn first; otherwise it sits up blinking
       if (Math.random() < 0.55) {
         c.state = 'stretch';
@@ -639,6 +654,8 @@ if (scene && rail) {
     } else if (!sleeping && r < 0.94) {
       c.state = 'sleep';
       c.sleepT = t;
+      c.wakeT = 0;
+      c.rode = 0;
       c.dreamAt = 0;
       c.until = t + rand(14000, 26000);
     } else {
@@ -1900,7 +1917,7 @@ if (scene && rail) {
 
     for (const c of cats) {
       // ease between standing and sitting
-      const wantSit = c.state === 'sit' || c.state === 'groom' || c.state === 'love' ? 1 : 0;
+      const wantSit = c.state === 'sit' || c.state === 'groom' || c.state === 'love' || (c.state === 'sleep' && !c.wakeT) ? 1 : 0;
       if (c.state !== 'watch' && c.state !== 'hide' && c.reel?.kind !== 'pat') c.sit += (wantSit - c.sit) * Math.min(1, 0.12 * dt); // these set their own
       if (c.pounce && c.state !== 'chase') {
         // interrupted (petted mid-pounce): back on its feet
@@ -1921,14 +1938,25 @@ if (scene && rail) {
       } else if (c.state === 'play') {
         // the scuffle moves it (see scuffleFrame)
       } else if (c.state === 'sleep') {
-        c.x -= dx; // asleep, it rides the floor along, until the floor carries it to a wall
-        if (t - c.sleepT < CURL_AT + CURL_FADE) c.sit += (1 - c.sit) * Math.min(1, 0.1 * dt); // sits as it dozes off
-        if (c.x !== inside(c.x)) {
-          c.x = inside(c.x);
-          choose(c, t); // nudged awake: it sits up, at the edge
-          heart(c.x + c.dir * 8, GROUND() - 34, true);
+        // asleep, it rides the floor along; getting up, it finds its feet and stops being carried
+        c.x -= dx * (c.wakeT ? 1 - easeInOut(clamp((t - c.wakeT) / (UNCURL + GET_UP), 0, 1)) : 1);
+        // Carried along a little way (or to a wall), it wakes, uncurls, gets up and walks along
+        // with you. (A short nudge of a scroll doesn't wake it.)
+        if (!c.wakeT) {
+          c.rode = going ? c.rode + Math.abs(dx) : 0;
+          if (c.rode > WAKE_AFTER || c.x !== inside(c.x)) {
+            c.wakeT = t;
+            c.until = Infinity;
+            heart(c.x + c.dir * 8, GROUND() - 34, true);
+          }
+        } else if (t - c.wakeT > UNCURL + GET_UP) {
+          c.wakeT = 0;
+          c.state = 'stand';
+          c.joinAt = t; // and off it goes, if you're still scrolling
+          c.until = t + rand(800, 1600);
         }
-        if (t > c.zAt) {
+        c.x = inside(c.x);
+        if (t > c.zAt && !c.wakeT) {
           c.zAt = t + rand(1500, 2300);
           if (!document.hidden && t - c.sleepT > CURL_AT + CURL_FADE + 600) {
             const n = c.zN++ % 3;
@@ -2121,7 +2149,7 @@ if (scene && rail) {
       ball: () => ({ x: ball.x, y: ball.y, vx: ball.vx }),
       ballTo: (x: number) => Object.assign(ball, { x, vx: 0, vy: 0, y: 0 }),
       dog: () => (dog.next = 0),
-      sleep: (i = 0, dream?: Cat['dream']) => Object.assign(cats[i], { state: 'sleep', sleepT: now(), dreamAt: dream ? now() + 1200 : 0, dream: dream ?? 'ear', until: now() + 60000 }),
+      sleep: (i = 0, dream?: Cat['dream']) => Object.assign(cats[i], { state: 'sleep', sleepT: now(), wakeT: 0, rode: 0, dreamAt: dream ? now() + 1200 : 0, dream: dream ?? 'ear', until: now() + 60000 }),
       wake: (i = 0) => Object.assign(cats[i], { until: 0 }),
       bunch: (x = W / 2) => cats.forEach((c, i) => Object.assign(c, { x: x + i * 14, state: 'sit', sit: 1, until: now() + 15000, crowd: 0 })),
       quiet: () => ((nextScuffle = nextPlay = moth.next = dog.next = now() + 60000), (scuffle = null)),
