@@ -21,6 +21,10 @@ if (rail && track) {
   let lastY = scrollY; // scroll position at the previous scroll event
   let x = 0; // where the row is drawn now
   let target = 0; // where the scroll position says it should be
+  let give = 0; // how far the stretch and bounce at the first card shift the row, px to the right
+  // the cats' floor follows where the row is actually drawn (stretch and bounce included), so it
+  // glides along with the cards instead of snapping when the bounce takes over
+  const tellCats = () => rail!.dispatchEvent(new CustomEvent('rail:move', { detail: x - give }));
   let ticking = false;
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -54,7 +58,7 @@ if (rail && track) {
   function draw() {
     track!.style.transform = `translate3d(${-x}px, 0, 0)`;
     rail!.style.setProperty('--p', travel ? (x / travel).toFixed(4) : '0');
-    rail!.dispatchEvent(new CustomEvent('rail:move', { detail: x })); // the cats walk along
+    tellCats(); // the cats walk along
     // The big years drift a little slower than the cards, like they sit further back.
     let current = '';
     for (const y of years) {
@@ -320,6 +324,8 @@ if (rail && track) {
         springV = 0;
       }
       track!.style.translate = `${springX.toFixed(2)}px 0`;
+      give = springX;
+      tellCats();
       requestAnimationFrame(springFrame);
       return;
     }
@@ -330,6 +336,8 @@ if (rail && track) {
       springV = 0;
     }
     track!.style.translate = springX ? `${springX.toFixed(2)}px 0` : '';
+    give = springX;
+    tellCats();
     if (springX !== springTo || springV) requestAnimationFrame(springFrame);
     else springing = false;
   };
@@ -359,6 +367,7 @@ if (rail && track) {
     const lag = x; // how far the row still had to go to reach the first card
     const p0 = springX - lag;
     x = target = 0;
+    give = p0;
     draw();
     const v0 = springV + Math.max(0, v);
     const p1 = Math.min(44, v0 * 0.022); // how far past the card it carries on
