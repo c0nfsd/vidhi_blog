@@ -129,13 +129,29 @@ if (rail && track) {
       sessionStorage.setItem('vidhi:homeInto', String(Math.round(scrollY - railTop())));
     } catch {}
   });
+  /* Safari on iPhone brings the page back from its cache at the very top (we've taken scroll
+     restoration on ourselves), so put the row back there too, before the first frame. */
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    let y = NaN;
+    let into = NaN;
+    try {
+      y = Number(sessionStorage.getItem('vidhi:homeY') ?? NaN);
+      into = Number(sessionStorage.getItem('vidhi:homeInto') ?? NaN);
+    } catch {}
+    if (!Number.isFinite(into) || !(y > innerHeight * 0.6) || Math.abs(scrollY - y) < 40) return;
+    scrollTo(0, railTop() + into);
+    read();
+    x = target;
+    draw();
+  });
   {
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     let into = NaN;
     try {
       into = Number(sessionStorage.getItem('vidhi:homeInto') ?? NaN);
     } catch {}
-    if (nav?.type === 'back_forward' && Number.isFinite(into) && !location.hash) {
+    if (nav?.type === 'back_forward' && Number.isFinite(into)) {
       const place = () => {
         scrollTo(0, railTop() + into);
         read();

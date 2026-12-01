@@ -495,7 +495,10 @@ window.addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   // left with the book eased away (with a mouse): it comes back the way it went
   if (hero.classList.contains('opening')) return hero.classList.remove('opening');
-  if (scrollY < innerHeight * 0.5) welcomeBack(); // back on the book (not the Contents)
+  // back on the book, not the Contents (Safari on iPhone shows the page at the top for a moment
+  // even when it was left on the Contents: rail.ts puts it back, so go by where it was left)
+  const left = Number(session('vidhi:homeY') ?? 0);
+  if (left < innerHeight * 0.6 && scrollY < innerHeight * 0.5) welcomeBack();
 });
 
 // Switching between phone and desktop widths keeps your place.
