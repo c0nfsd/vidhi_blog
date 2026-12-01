@@ -45,6 +45,8 @@ interface Cat {
   reach: number; // 0…1 front legs stretched out ahead
   yawn: number; // 0…1 mouth open
   look: number | null; // head tilt toward something, degrees (null: its own idle tilt)
+  tilt: number; // the head's actual tilt: it turns toward where it wants to look, never snaps
+  drawnAt: number; // when it was last drawn
   stepping: boolean; // legs walking while acting
   hidden: boolean; // inside the scuffle's cloud
   actT: number; // when the current stretch / swat started
@@ -77,12 +79,27 @@ interface Cat {
   sit: number; // 0 standing … 1 sitting (eased)
   blinkAt: number;
   zAt: number;
+  zN: number; // how many z's so far (they come in small, middling, big)
+  // asleep
+  loaf: SVGGElement;
+  curlHead: SVGGElement;
+  curlEar: SVGPathElement;
+  curlTail: SVGGElement;
+  sleepT: number; // when it curled up
+  dreamAt: number; // when the next little stir in its sleep comes
+  dream: 'ear' | 'tail' | 'paws' | 'sigh';
   pounces: number;
+  restUntil: number; // playing: a pause to size the reel up before the next go
+  sizedUp: boolean; // already paused this time round
+  crowd: number; // ms another cat has been in its space
+  /* Its own ways, fixed for life (more): how much room it likes, and how long it puts up with less */
+  space: number;
+  patience: number;
 }
 
 // Other ways to play with the reel (the pounce has its own, below).
 interface ReelPlay {
-  kind: 'dribble' | 'pat' | 'toss' | 'nudge';
+  kind: 'dribble' | 'pat' | 'toss' | 'nudge' | 'swat';
   t0: number;
   beats: number[]; // when each tap lands, ms from t0 (dribble, pat)
   hit: number; // taps landed so far
@@ -92,6 +109,7 @@ interface ReelPlay {
   back: boolean; // toss: back over its shoulder (out of a corner)
   bops: number; // toss: how many times it bats it back up before it lands
   bopT: number; // when the last bop was
+  trap: boolean; // swat: a paw down on it to stop it, rather than a swat to send it off
 }
 type ReelMove = ReelPlay['kind'] | 'pounce';
 
@@ -106,10 +124,12 @@ interface Pounce {
   height: number; // px
   wiggle: number; // ms per wiggle
   batted: boolean;
+  pin: boolean; // lands on it and holds it (no room to bat it on)
 }
 const LAND = 220;
 const easeInOut = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
 const easeOut = (u: number) => 1 - (1 - u) ** 3;
+const easeOutBack = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
 
 if (scene && rail) {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -245,24 +265,84 @@ if (scene && rail) {
     if (coat === 'collar') el('path', { d: 'M9.4 -16.6q4.6 2.6 9.6 0', class: 'tape collar' }, head);
 
     const curl = el('g', { class: 'curl' }, root);
+    // Curled up asleep, like a cat in a picture book: the back a big round dome, the tail wrapped
+    // round the front, a paw tucked under the chin, and the head resting on it, face turned out to
+    // you: ears up, eyes shut in two happy curves, a little nose and mouth. The head, the near ear
+    // and the tail are their own pieces, so they can stir in its sleep.
     const loaf = el('g', { class: 'breath' }, curl);
-    el('path', { d: 'M-13 -1C-10 3 6 3 9 1', class: 'ln tail' }, loaf);
-    el('path', { d: 'M-14 0C-15 -9 -8 -15 1 -15c8 0 14 5 14 11 0 3-2 4-5 4z', class: 'ln fill' }, loaf);
-    if (coat === 'paper') el('path', { d: 'M-5 -13q2.5 2.5 0 5.5 M0 -14q2.5 2.5 0 5.5', class: 'ln faint' }, loaf);
-    el('path', { d: 'M5.6 -9.5L6.2 -14.2 9.4 -11.4 M11.8 -11.6 15 -14 15.4 -9', class: 'ln fill' }, loaf);
-    el('path', { d: 'M5 -5c0-5 3-6.5 5.5-6.5S15.8 -9 15.8 -5.5 13 0 10.4 0 5 -2 5 -5z', class: 'ln fill' }, loaf);
-    el('path', { d: 'M10.6 -5.4q1.4 1.1 2.8 0', class: 'ln' }, loaf);
-    if (coat === 'collar') el('path', { d: 'M5.6 -2.4q2 2.2 5 2.4', class: 'tape collar' }, loaf);
+    el('path', { d: 'M-17 0C-18.6 -7 -14 -15.6 -4 -16.6 3 -17.2 8 -14.6 10 -10.6L10 0Z', class: 'ln fill' }, loaf); // the back
+    el('path', { d: 'M-12.4 -2.6C-13.2 -7 -10 -10 -6.4 -9.6', class: 'ln faint' }, loaf); // the haunch
+    if (coat === 'paper') el('path', { d: 'M-9 -14.6q2.6 2.2 1 5.4 M-4.4 -16q2.6 2.4 1 5.6 M.2 -16q2.2 2.4 .8 5.2', class: 'ln faint' }, loaf); // stripes
+    // The tail comes out from under the rump and wraps round the front. Its base is filled but not
+    // outlined, so it grows out of the body rather than being stuck on.
+    const curlTail = el('g', {}, loaf);
+    const tailFill = el('path', { d: 'M-17.3 -3.2C-12 -1.6 -4.4 -3.2 1 -4.4c2-.2 2.2 2.2.4 3C-5.6 1 -14.6 .9 -17.2 -.2z', class: 'ln fill' }, curlTail);
+    tailFill.style.stroke = 'none';
+    el('path', { d: 'M-17.3 -3.2C-12 -1.6 -4.4 -3.2 1 -4.4c2-.2 2.2 2.2.4 3C-5.6 1 -14.6 .9 -17.2 -.2', class: 'ln' }, curlTail);
+    el('path', { d: 'M.6 0c0-2.2 1.6-3.2 3.4-3.2s3.2 1 3.2 3.2z', class: 'ln fill' }, loaf); // a front paw, under the chin
+    if (coat === 'ink') el('path', { d: 'M-16.4 -2.6C-11.8 -1.2 -4.6 -2.6 .6 -3.8 M1.4 -.4c0-1.6 1.2-2.4 2.6-2.4', class: 'ln seam' }, loaf); // so black on black still reads
+    const curlHead = el('g', {}, loaf);
+    el('path', { d: 'M5.4 -10.4L5.4 -17 10.4 -13.8', class: 'ln fill' }, curlHead); // the far ear
+    const curlEar = el('path', { d: 'M14.6 -13.6 19.4 -16.4 19.2 -9.8', class: 'ln fill' }, curlHead); // the near one
+    el('path', { d: 'M3.6 -7c0-5 3.8-8.4 8.2-8.4s8.4 3.2 8.4 8.2c0 4.4-3.6 6.6-8.4 6.6S3.6 -2.6 3.6 -7z', class: 'ln fill' }, curlHead);
+    if (coat === 'paper') el('path', { d: 'M10.2 -15.2q1 1.8 0 3.4 M13 -15.2q1 1.8 0 3.2', class: 'ln faint' }, curlHead);
+    if (coat === 'ink') el('path', { d: 'M4.4 -3.4C3.2 -9 6.6 -15 11.8 -15.2', class: 'ln seam' }, curlHead);
+    el('path', { d: 'M6.6 -8.2q1.5 1.3 3 0 M13.8 -8.2q1.5 1.3 3 0', class: 'ln sleep-face' }, curlHead); // shut, content
+    el('path', { d: 'M11 -5.9h1.8l-.9 .9z', class: 'sleep-nose' }, curlHead);
+    el('path', { d: 'M10.2 -4.4q.85 .9 1.7 0q.85 .9 1.7 0', class: 'ln sleep-face' }, curlHead); // a little smile
+    el('path', { d: 'M3.8 -5.6l-3 -.5 M3.9 -4.4l-2.8 .5 M19.9 -5.6l3 -.5 M19.8 -4.4l2.8 .5', class: 'ln whisker' }, curlHead);
+    if (coat === 'collar') el('path', { d: 'M6.4 -1.6q5.4 2.6 10.8 0', class: 'tape collar' }, curlHead);
 
     return {
-      root, body, walkBody, sitBody, head, tailUp, tailDown, legs, eyes, shut, awake, curl, mouth, sitLeg, paw2: 0, pawAng: null, paw2Ang: null, reel: null,
+      root, body, walkBody, sitBody, head, tailUp, tailDown, legs, eyes, shut, awake, curl, mouth, sitLeg,
+      loaf, curlHead, curlEar, curlTail, sleepT: 0, dreamAt: 0, dream: 'ear', zN: 0, paw2: 0, pawAng: null, paw2Ang: null, reel: null,
       x, hop: 0, squash: 1, lean: 0, pivot: 0, pounce: null, paw: 0, arch: 0, reach: 0, yawn: 0, look: null,
       stepping: false, hidden: false, actT: 0, walkV: 0.62, stretchHold: 1150, yawns: true,
       hideStage: 'in', hideT: 0, slot: 0, hopFrom: 0, hopTo: 0, joinAt: 0, gait: 0,
       traits: { pace: rand(0.88, 1.12), tailHz: rand(0.8, 1.25), tailPhase: rand(0, 6.3), tiltPhase: rand(0, 6.3), blinkEvery: rand(3000, 5200) }, dir: Math.random() < 0.5 ? 1 : -1, state, until: now() + rand(1500, 4000),
       tx: x, phase: rand(0, 6), sit: state === 'sit' ? 1 : 0, blinkAt: now() + rand(1000, 4000),
-      zAt: 0, pounces: 0,
+      zAt: 0, tilt: 0, drawnAt: 0, pounces: 0, restUntil: 0, sizedUp: false, crowd: 0, space: rand(40, 54), patience: rand(1300, 3200),
     };
+  }
+
+  /* Asleep. Slow, deep breaths (in a little quicker than out), the head rising and settling with
+     them. Now and then it stirs: an ear flicks, the tip of the tail twitches, its paws paddle in a
+     dream, or it lets out a long sigh. Curling up, it sinks down into the loaf. */
+  function drawAsleep(c: Cat, t: number) {
+    const period = 3400 / c.traits.tailHz ** 0.3;
+    const u = (((t + c.traits.tailPhase * 900) / period) % 1 + 1) % 1;
+    let b = u < 0.38 ? easeInOut(u / 0.38) : 1 - easeInOut((u - 0.38) / 0.62); // 0 out … 1 in
+    // curling up: it sinks down into place, with a last little wriggle
+    const se = t - c.sleepT;
+    let sx = 1;
+    let sy = 1;
+    if (se < 900) {
+      const k = easeOutBack(se / 900);
+      sx = 1.08 - 0.08 * k;
+      sy = 0.78 + 0.22 * k;
+    }
+    // its dreams
+    if (!c.dreamAt) c.dreamAt = t + rand(3000, 7000);
+    let ear = 0;
+    let tail = 0;
+    let paws = 0;
+    const de = t - c.dreamAt;
+    if (de > 0) {
+      if (c.dream === 'ear') ear = de < 260 ? Math.sin((Math.PI * de) / 130) * (1 - de / 260) : 0; // a flick, and back
+      else if (c.dream === 'tail') tail = de < 900 ? Math.sin((Math.PI * de) / 300) * (1 - de / 900) : 0;
+      else if (c.dream === 'paws') paws = de < 1100 ? Math.sin((Math.PI * de) / 140) * Math.sin((Math.PI * de) / 1100) : 0;
+      else if (de < 2600) b = Math.max(b, Math.sin((Math.PI * de) / 2600) * 1.6); // a big breath in, a long sigh out
+      if (de > 2600) {
+        c.dreamAt = t + rand(4000, 11000);
+        c.dream = pick(['ear', 'ear', 'tail', 'tail', 'paws', 'sigh'] as const);
+      }
+    }
+    sx *= 1 + 0.012 * b;
+    sy *= 1 + 0.045 * b;
+    c.loaf.setAttribute('transform', `scale(${sx.toFixed(3)} ${sy.toFixed(3)})${paws ? ` translate(${(paws * 0.5).toFixed(2)} 0)` : ''}`);
+    c.curlHead.setAttribute('transform', `translate(0 ${(-0.5 * b).toFixed(2)}) rotate(${(-2 * b + paws * 1.5).toFixed(2)} 11 0)`);
+    c.curlEar.setAttribute('transform', ear ? `rotate(${(-22 * ear).toFixed(1)} 17 -11.6)` : '');
+    c.curlTail.setAttribute('transform', tail ? `rotate(${(-9 * tail).toFixed(1)} -14 0)` : '');
   }
 
   /** Lays out a cat's limbs for its state at time t. */
@@ -279,8 +359,7 @@ if (scene && rail) {
     c.root.style.opacity = c.hidden ? '0' : '';
     c.root.setAttribute('transform', `translate(${c.x.toFixed(1)} ${y.toFixed(1)}) scale(${c.dir} 1)${pose}`);
     if (asleep) {
-      const b = 1 + Math.sin(t / 700) * 0.03;
-      c.curl.firstElementChild!.setAttribute('transform', `translate(0 0) scale(1 ${b.toFixed(3)})`);
+      drawAsleep(c, t);
       return;
     }
 
@@ -316,6 +395,12 @@ if (scene && rail) {
     }
     if (c.look != null) tilt2 = c.look;
     tilt2 -= c.yawn * 20; // head back for a yawn
+    // the head turns to it quickly, but smoothly: one move handing over to the next, or the reel
+    // whizzing past, never flicks it from one angle to another
+    const hdt = Math.min(100, Math.max(0, t - c.drawnAt));
+    c.drawnAt = t;
+    c.tilt += (tilt2 - c.tilt) * (1 - Math.exp(-hdt / 75));
+    tilt2 = c.tilt;
     c.mouth.setAttribute('ry', (c.yawn * 2.3).toFixed(2));
     c.mouth.style.opacity = c.yawn > 0.03 ? '1' : '0';    c.head.setAttribute('transform', `translate(${hx.toFixed(2)} ${hy.toFixed(2)}) rotate(${tilt2.toFixed(1)} 14 -18)`);
 
@@ -439,12 +524,82 @@ if (scene && rail) {
     ball.vx = ball.vy = 0;
   }
 
+  /* Where another cat is (or is going), from c's point of view. */
+  const others = (c: Cat) => cats.filter((o) => o !== c && !o.hidden && o.state !== 'hide');
+  const spotOf = (o: Cat) => (o.state === 'walk' ? o.tx : o.x);
+  /* A place with some room: a few spots tried, between near and far from where it is; the one
+     furthest from everyone (and from a game going on), a little in favour of not going far. */
+  function freeSpot(c: Cat, near: number, far: number) {
+    let best = c.x;
+    let bestScore = -Infinity;
+    const playing = cats.some((o) => o.state === 'chase');
+    for (let i = 0; i < 10; i++) {
+      const x = inside(c.x + (Math.random() < 0.5 ? -1 : 1) * rand(near, Math.max(near + 1, far)));
+      let room = Infinity;
+      for (const o of others(c)) room = Math.min(room, Math.abs(x - spotOf(o)));
+      if (playing) room = Math.min(room, Math.abs(x - ball.x) * 1.3);
+      const score = Math.min(room, 140) - 0.12 * Math.abs(x - c.x) + rand(0, 12);
+      if (score > bestScore) {
+        bestScore = score;
+        best = x;
+      }
+    }
+    return best;
+  }
+  /* Personal space, the way cats keep it: nobody's pushed. Another cat close by (closer than
+     this one likes) wears on its patience, faster if the other is bounding about; when it runs
+     out it gets up and goes somewhere with more room, or now and then just turns its back on
+     them. Out of their space again, it calms down. */
+  function crowded(c: Cat, t: number, dt: number) {
+    if (!['sit', 'stand', 'groom'].includes(c.state)) {
+      c.crowd = 0;
+      return;
+    }
+    let near: Cat | null = null;
+    for (const o of others(c)) {
+      // one just passing by, or already on its way off, doesn't count
+      if (o.state === 'walk' && Math.abs(o.tx - c.x) > c.space) continue;
+      if (Math.abs(o.x - c.x) < c.space && (!near || Math.abs(o.x - c.x) < Math.abs(near.x - c.x))) near = o;
+    }
+    const ms = dt * 16.67;
+    if (!near) {
+      c.crowd = Math.max(0, c.crowd - 2 * ms);
+      return;
+    }
+    const busy = near.state === 'chase' || near.state === 'play';
+    c.crowd += ms * (busy ? 2 : 1) * (Math.abs(near.x - c.x) < c.space * 0.5 ? 1.4 : 1);
+    if (c.crowd < c.patience) return;
+    c.crowd = 0;
+    if (!busy && c.state !== 'stand' && Math.random() < 0.25) {
+      // turns its back on them, and gives it a while longer
+      c.dir = near.x > c.x ? -1 : 1;
+      c.crowd = -c.patience * 0.8;
+      return;
+    }
+    // off it goes, unhurried, somewhere with more room
+    c.tx = freeSpot(c, c.space + 20, 200);
+    if (Math.abs(c.tx - c.x) < 6) return;
+    c.state = 'walk';
+    c.walkV = rand(0.4, 0.6) * c.traits.pace;
+    c.until = t + 20000;
+  }
   function choose(c: Cat, t: number) {
     const r = Math.random();
     if (c.state === 'sleep') {
-      c.state = 'sit';
-      c.sit = 1;
-      c.until = t + rand(2000, 4000);
+      // waking up: as often as not, a long stretch and a yawn first; otherwise it sits up blinking
+      if (Math.random() < 0.55) {
+        c.state = 'stretch';
+        c.sit = 0;
+        c.actT = t;
+        c.stretchHold = rand(900, 1500);
+        c.yawns = Math.random() < 0.85;
+        c.until = t + 1300 + c.stretchHold;
+      } else {
+        c.state = 'sit';
+        c.sit = 1;
+        c.until = t + rand(2000, 4000);
+        c.blinkAt = t + 200; // a sleepy blink
+      }
       return;
     }
     const sleeping = cats.some((o) => o.state === 'sleep');
@@ -458,11 +613,8 @@ if (scene && rail) {
       return;
     }
     if (r < 0.42) {
-      // somewhere not on top of another cat
-      for (let i = 0; i < 6; i++) {
-        c.tx = rand(EDGE, W - EDGE);
-        if (cats.every((o) => o === c || (Math.abs(o.x - c.tx) > 60 && (o.state !== 'walk' || Math.abs(o.tx - c.tx) > 60)))) break;
-      }
+      // somewhere with a bit of room
+      c.tx = freeSpot(c, 40, W);
       c.state = 'walk';
       c.walkV = rand(0.5, 0.74) * c.traits.pace;
       c.until = t + 20000;
@@ -474,6 +626,8 @@ if (scene && rail) {
       c.until = t + rand(2400, 4200);
     } else if (!sleeping && r < 0.94) {
       c.state = 'sleep';
+      c.sleepT = t;
+      c.dreamAt = 0;
       c.until = t + rand(14000, 26000);
     } else {
       c.state = 'stand';
@@ -482,11 +636,14 @@ if (scene && rail) {
   }
 
   /* ---------------- pointer: pet a cat, flick the reel ---------------- */
-  function heart(x: number, y: number, z = false) {
+  function heart(x: number, y: number, z = false, size = 9) {
     const g = el('g', { class: z ? 'fx-z' : 'fx-heart', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, fx);
-    if (z) el('text', { x: 0, y: 0 }, g).textContent = 'z';
-    else el('path', { d: 'M0 3.2C-4.6 0 -4.8 -3.4 -2.4 -3.6 -1.2 -3.7 -.4 -3 0 -2.2.4 -3 1.2 -3.7 2.4 -3.6 4.8 -3.4 4.6 0 0 3.2z' }, g);
-    setTimeout(() => g.remove(), 1700);
+    if (z) {
+      const tx = el('text', { x: 0, y: 0 }, g);
+      tx.textContent = 'z';
+      tx.style.fontSize = `${size}px`;
+    } else el('path', { d: 'M0 3.2C-4.6 0 -4.8 -3.4 -2.4 -3.6 -1.2 -3.7 -.4 -3 0 -2.2.4 -3 1.2 -3.7 2.4 -3.6 4.8 -3.4 4.6 0 0 3.2z' }, g);
+    setTimeout(() => g.remove(), z ? 2500 : 1700);
   }
   svg.addEventListener('pointerdown', (e) => {
     const target = e.target as Element;
@@ -544,15 +701,15 @@ if (scene && rail) {
   /* Nobody needs to flick it: every so often a cat that isn't busy remembers the reel and goes
      over to play with it on its own (usually whoever's nearest, now and then one from across
      the room). */
-  let nextPlay = now() + rand(5000, 11000);
+  let nextPlay = now() + rand(15000, 30000);
   function startPlay(t: number) {
-    nextPlay = t + rand(11000, 24000);
+    nextPlay = t + rand(35000, 70000); // now and then, not all the time
     if (W < 160 || Math.abs(ball.vx) > 0.05 || cats.some((c) => c.state === 'chase')) return;
     const idle = cats
       .filter((c) => ['sit', 'stand', 'groom', 'walk'].includes(c.state) && !c.pounce && !c.reel)
       .sort((p, q) => Math.abs(p.x - ball.x) - Math.abs(q.x - ball.x));
     if (!idle.length) {
-      nextPlay = t + rand(3000, 6000); // everyone's busy or asleep: look again soon
+      nextPlay = t + rand(8000, 15000); // everyone's busy or asleep: look again in a while
       return;
     }
     const c = Math.random() < 0.75 ? idle[0] : pick(idle);
@@ -561,6 +718,12 @@ if (scene && rail) {
     c.until = t + 12000;
   }
   const roomAhead = (dir: number) => (dir > 0 ? W - BALL_EDGE - ball.x : ball.x - BALL_EDGE);
+  /* Walking after something: it sets off once it's more than `on` px behind, and keeps going
+     until it's within `off`. (One threshold would have it start and stop every few frames as it
+     catches up: a stutter.) */
+  const follow = (c: Cat, d: number, on: number, off: number) => {
+    c.stepping = Math.abs(d) > (c.stepping ? off : on);
+  };
   // which way the reel is from a cat (it doesn't spin round while the reel is right under it)
   const faceReel = (c: Cat) => {
     if (Math.abs(ball.x - c.x) > 5) c.dir = ball.x > c.x ? 1 : -1;
@@ -575,15 +738,40 @@ if (scene && rail) {
     c.stepping = false;
     c.pawAng = c.paw2Ang = null;
     faceReel(c);
+    // batting it on would only bounce it off the wall and back at it: it lands on it and holds it
+    const pin = !!bat && Math.sign(bat) === c.dir && roomAhead(c.dir) < 80;
+    if (pin) bat = 0;
     c.until = Math.max(c.until, t + 4000); // it isn't called away in mid-air
     c.pounce = {
-      t0: t, from: c.x, to: ahead(c, c.x, ball.x - c.dir * 7), bat, batted: false,
+      t0: t, from: c.x, to: ahead(c, c.x, ball.x - c.dir * 7), bat, batted: false, pin,
       crouch: rand(200, 340) / c.traits.pace, leap: rand(330, 410), height: rand(8, 12), wiggle: rand(32, 46),
     };
+  }
+  /* Had enough: it doesn't always end the same way. A last pretend swipe, a sit, a wash, or it
+     just wanders off somewhere quieter. */
+  function doneWithReel(c: Cat, t: number) {
+    c.reel = null;
+    c.pawAng = c.paw2Ang = null;
+    c.stepping = false;
+    const r = Math.random();
+    if (r < 0.25) return pounceAt(c, t, 0);
+    if (r < 0.55) {
+      c.state = 'sit';
+      c.until = t + rand(2500, 4500);
+    } else if (r < 0.8) {
+      c.state = 'groom';
+      c.until = t + rand(2400, 4000);
+    } else {
+      c.tx = freeSpot(c, 60, 180);
+      c.state = 'walk';
+      c.walkV = rand(0.45, 0.65) * c.traits.pace;
+      c.until = t + 20000;
+    }
   }
   function startReelMove(c: Cat, t: number) {
     c.pounces++;
     c.until = t + 9000;
+    c.sizedUp = false;
     faceReel(c);
     c.stepping = false;
     // facing a wall with the reel against it: it scoops it back out, or pats it
@@ -591,24 +779,33 @@ if (scene && rail) {
     const cornered = room < 40;
     let move: ReelMove | 'done';
     if (forced) move = forced;
-    else if (c.pounces > 5 || (c.pounces > 2 && Math.random() < 0.2)) move = 'done';
+    else if (c.pounces > 3 || (c.pounces > 1 && Math.random() < 0.35)) move = 'done'; // a short game: two to four goes
     else if (cornered) move = Math.random() < 0.7 ? 'toss' : 'pat';
     else {
       const r = Math.random();
-      move = r < 0.2 ? 'pounce' : r < 0.36 ? 'dribble' : r < 0.5 ? 'pat' : r < 0.84 ? 'toss' : 'nudge';
+      move = r < 0.12 ? 'pounce' : r < 0.28 ? 'dribble' : r < 0.44 ? 'pat' : r < 0.7 ? 'toss' : r < 0.84 ? 'swat' : 'nudge';
     }
     // no room ahead to push it along: it scoops it up instead
-    if ((move === 'dribble' || move === 'nudge') && room < 90) move = cornered || Math.random() < 0.6 ? 'toss' : 'pat';
+    if ((move === 'dribble' || move === 'nudge' || move === 'swat') && room < 90) move = cornered || Math.random() < 0.6 ? 'toss' : 'pat';
     forced = null;
-    if (move === 'done') return pounceAt(c, t, 0); // one last pretend swipe, then it sits
-    if (move === 'pounce') return pounceAt(c, t, (cornered ? -c.dir : c.dir) * rand(2.5, 4.5));
+    if (move === 'done') return doneWithReel(c, t);
+    if (move === 'pounce') return pounceAt(c, t, c.dir * rand(2.5, 4.5));
     const side = c.dir;
     let at = move === 'pat' ? rand(250, 350) : rand(260, 340);
-    const n = move === 'pat' ? 3 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 4);
+    const n = move === 'swat' ? 1 : move === 'pat' ? 3 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 4);
     const beats = Array.from({ length: n }, (_, i) => (i ? (at += move === 'pat' ? rand(260, 380) : rand(380, 520)) : at));
     const back = move === 'toss' && (cornered || Math.random() < 0.2);
     const bops = move === 'toss' ? forcedBops ?? pick([0, 1, 1, 2]) : 0;
-    c.reel = { kind: move, t0: t, beats, hit: 0, side, push: rand(900, 1500), tossed: false, back, bops, bopT: 0 };
+    c.reel = { kind: move, t0: t, beats, hit: 0, side, push: rand(900, 1500), tossed: false, back, bops, bopT: 0, trap: false };
+  }
+  // A paw put out to it: a sideways swat that sends it rolling, or (rolling at it) a paw down to stop it.
+  function swatAt(c: Cat, t: number, trap: boolean) {
+    c.pounce = null;
+    c.stepping = false;
+    c.until = t + 9000;
+    faceReel(c);
+    const at = trap ? 170 : rand(200, 300);
+    c.reel = { kind: 'swat', t0: t, beats: [at], hit: 0, side: c.dir, push: 0, tossed: false, back: false, bops: 0, bopT: 0, trap };
   }
   /* A paw's tap around a beat (x = ms from it): it lifts up and forward, slaps down onto the reel
      on the beat, rests there a moment, and goes back. Returns [how far out, angle]. */
@@ -635,12 +832,10 @@ if (scene && rail) {
     c.reel = null;
     c.pawAng = c.paw2Ang = null;
     c.stepping = false;
-    // too far off to leap at: it runs after it instead
-    if (then === 'pounce' && Math.abs(ball.x - c.x) > 55) then = 'chase';
-    if (then === 'pounce') {
-      faceReel(c);
-      return pounceAt(c, t, (roomAhead(c.dir) < 40 ? -c.dir : c.dir) * rand(2.5, 4));
-    }
+    // too far off to leap at (or it just doesn't feel like it): it goes after it, in its own time
+    if (then === 'pounce' && (Math.abs(ball.x - c.x) > 55 || Math.random() < 0.45)) then = 'chase';
+    if (then === 'pounce') return pounceAt(c, t, c.dir * rand(2.5, 4));
+    if (then === 'chase') c.restUntil = t + rand(250, 1300);
     if (then === 'sit') {
       c.state = 'sit';
       c.until = t + rand(2500, 4500);
@@ -656,11 +851,15 @@ if (scene && rail) {
       // trotting along behind the reel, tapping it on, left paw, right paw
       const want = inside(ball.x - p.side * 15);
       const d = want - c.x;
-      const sp = Math.min(1.1 * c.traits.pace, 0.08 + Math.abs(d) * 0.07);
-      c.x += clamp(d, -sp * dt, sp * dt);
+      // it sets off when the reel has rolled on a little, and stops once it's caught up: never a
+      // shuffle on the spot
+      follow(c, d, 2.5, 0.5);
+      if (c.stepping) {
+        const sp = Math.min(1.1 * c.traits.pace, 0.25 + Math.abs(d) * 0.07);
+        c.x += clamp(d, -sp * dt, sp * dt);
+        c.phase += 0.3 * sp * dt;
+      }
       c.dir = p.side;
-      c.stepping = Math.abs(d) > 0.6;
-      c.phase += 0.3 * sp * dt;
       paws(c, p.beats, e, 1.5, 0.75);
       c.look = look() * 0.6;
       c.squash = 0.97;
@@ -734,7 +933,7 @@ if (scene && rail) {
           const d = inside(ball.x - c.dir * 10) - c.x;
           const sp = Math.min(1, Math.abs(d) * 0.08);
           c.x += clamp(d, -sp * dt, sp * dt);
-          c.stepping = Math.abs(d) > 2;
+          follow(c, d, 3, 0.6);
           c.phase += 0.3 * sp * dt;
           c.pivot = -8;
           c.pawAng = 2.2;
@@ -776,6 +975,30 @@ if (scene && rail) {
         c.look = look();
         if (e > 4500) return endReel(c, t, 'pounce');
       }
+    } else if (p.kind === 'swat') {
+      // standing, one paw out: a quick sideways swat (or a paw down to stop it rolling)
+      const b = p.beats[0];
+      const [o, a] = swipe(e - b, p.trap ? 1.4 : 1.9, p.trap ? 0.7 : 1.15);
+      c.paw = o;
+      c.pawAng = a;
+      c.look = look();
+      c.squash = 1 - 0.05 * o;
+      c.lean = 3 * o;
+      c.pivot = 0;
+      if (!p.hit && e >= b) {
+        p.hit = 1;
+        if (Math.abs(ball.x - c.x) < 28) {
+          if (p.trap) {
+            ball.vx *= 0.08; // got it
+            ball.vy = 0;
+          } else {
+            ball.vx = p.side * rand(1.3, 2.2);
+            ball.vy = -rand(0.4, 1.2);
+            mark('swish', c.x + c.dir * 16, GROUND() - 12, c.dir);
+          }
+        }
+      }
+      if (e > b + 320) return endReel(c, t, 'chase');
     } else if (p.kind === 'nudge') {
       // head down, pushing it along the floor with its nose, then a flick
       const k = easeOut(Math.min(1, e / 260));
@@ -1187,12 +1410,11 @@ if (scene && rail) {
     c.yawn -= c.yawn * Math.min(1, 0.3 * dt);
     if (c.hop && !c.pounce) c.hop -= c.hop * k;
     c.look = null;
-    c.stepping = false;
+    if (c.state !== 'chase') c.stepping = false; // (a chaser's stride carries on: see follow)
     if (Math.abs(c.squash - 1) < 0.002) c.squash = 1;
     for (const f of ['lean', 'paw', 'paw2', 'arch', 'reach', 'yawn', 'hop'] as const) if (Math.abs(c[f]) < 0.004) c[f] = 0;
     if (!c.lean) c.pivot = 0;
   }
-  const easeOutBack = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
 
   // little marks that fly off and fade (CSS animates them)
   function mark(kind: 'star' | 'swish' | 'hiss' | 'alarm' | 'sniff' | 'dust', x: number, y: number, dirX = 1) {
@@ -1694,8 +1916,11 @@ if (scene && rail) {
           heart(c.x + c.dir * 8, GROUND() - 34, true);
         }
         if (t > c.zAt) {
-          c.zAt = t + 1900;
-          if (!document.hidden) heart(c.x + c.dir * 10, GROUND() - 20, true);
+          c.zAt = t + rand(1500, 2300);
+          if (!document.hidden && t - c.sleepT > 1200) {
+            const n = c.zN++ % 3;
+            heart(c.x + c.dir * (14 + n * 2.5), GROUND() - 22 - n * 2, true, 6.5 + n * 2);
+          }
         }
       } else if (going && !c.pounce && !c.reel && t >= c.joinAt) {
         // you're moving through the Contents: whatever it was doing, it gets up and trots
@@ -1772,46 +1997,67 @@ if (scene && rail) {
           c.hop = 0;
           c.look = null;
           c.x = p.to;
+          // landing on it: it stays put under its paws
+          if (p.pin && Math.abs(ball.x - (c.x + c.dir * 8)) < 18) {
+            ball.vx *= 0.5;
+            if (Math.abs(ball.vx) < 0.1) ball.vx = 0;
+          }
           c.squash = 1 - 0.13 * Math.sin(Math.PI * u) * (1 - 0.4 * u); // a soft landing
           c.lean = 4 * (1 - easeOut(u));
         } else {
           c.pounce = null;
           c.squash = 1;
           c.lean = 0;
-          if (!p.bat) {
+          if (p.pin) c.restUntil = t + rand(400, 1200); // caught it: a moment's thought, then the next go
+          else if (!p.bat) {
             c.state = 'sit';
             c.until = t + rand(2500, 4000);
-          }
+          } else c.restUntil = t + rand(150, 900);
         }
       } else if (c.state === 'chase') {
         faceReel(c);
         const d = inside(ball.x - c.dir * 12) - c.x;
-        c.stepping = Math.abs(d) > 4;
+        follow(c, d, 6, 1.5);
         if (c.stepping) {
           // runs flat out, easing off as it closes in (no dead stop before the pounce)
           const top = Math.abs(ball.vx) < 0.05 ? 0.95 : 2.1; // a reel lying still is strolled over to
-          const speed = Math.min(top * c.traits.pace, 0.45 + Math.abs(d) * 0.07);
+          const speed = Math.min(top * c.traits.pace, 0.3 + Math.abs(d) * 0.07);
           c.x += clamp(d, -speed * dt, speed * dt);
           c.phase += 0.2 * speed * dt;
         }
         const gap = Math.abs(ball.x - c.x);
         const still = Math.abs(ball.vx) < 0.5 && ball.y > -2;
-        if (still && gap < 26) startReelMove(c, t); // there: a game with it
-        else if (!still && ball.y > -6 && gap < 34 && Math.abs(ball.vx) < 2.6) {
-          c.pounces++;
-          pounceAt(c, t, c.dir * rand(2.5, 4)); // still rolling: it pounces and bats it on
+        const coming = Math.sign(ball.vx) === -c.dir && Math.abs(ball.vx) > 0.3; // rolling at it
+        if (t < c.restUntil) {
+          // a pause: low, watching it, the tip of its tail going
+          if (gap < 40) {
+            c.look = lookAtReel(c);
+            c.squash += (0.94 - c.squash) * Math.min(1, 0.15 * dt);
+          }
+          // ...unless it comes rolling right at it
+          if (coming && gap < 22 + Math.abs(ball.vx) * 10 && ball.y > -6) swatAt(c, t, true);
+        } else if (still && gap < 26) {
+          // there: now and then it sizes it up a moment first; then a game with it
+          if (!c.sizedUp && Math.random() < 0.45) {
+            c.sizedUp = true;
+            c.restUntil = t + rand(350, 1400);
+          } else startReelMove(c, t);
+        } else if (!still && ball.y > -6) {
+          if (coming && gap < 22 + Math.abs(ball.vx) * 10) swatAt(c, t, true); // rolling at it: a paw down to stop it
+          else if (!coming && gap < 34 && Math.abs(ball.vx) < 2.6) {
+            // rolling away: it pounces now and then; otherwise it trots after it, or gives it a swat
+            const r = Math.random();
+            if (r < 0.4) {
+              c.pounces++;
+              pounceAt(c, t, c.dir * rand(2.5, 4));
+            } else if (r < 0.6 && Math.abs(ball.vx) < 1.4) {
+              c.pounces++;
+              swatAt(c, t, false);
+            } else c.restUntil = t + rand(400, 900); // not this time: it keeps after it
+          }
         }
       }
-      // too close to another cat while idling: wander off a little
-      if ((c.state === 'sit' || c.state === 'stand' || c.state === 'groom') && !going) {
-        const other = cats.find((o) => o !== c && o.state !== 'chase' && Math.abs(o.x - c.x) < 34);
-        if (other && cats.indexOf(c) > cats.indexOf(other)) {
-          c.tx = inside(c.x + (c.x >= other.x ? 1 : -1) * rand(60, 110));
-          if (Math.abs(c.tx - other.x) < 34) c.tx = inside(other.x + (c.tx > other.x ? -1 : 1) * 70);
-          c.state = 'walk';
-          c.until = t + 20000;
-        }
-      }
+      if (!going) crowded(c, t, dt);
       if (c.state !== 'play' && c.state !== 'hide') c.x = inside(c.x);
       if (c.state === 'walk') c.tx = inside(c.tx);
       if (t > c.until && !(going && c.state === 'walk')) choose(c, t);
@@ -1862,6 +2108,12 @@ if (scene && rail) {
       ball: () => ({ x: ball.x, y: ball.y, vx: ball.vx }),
       ballTo: (x: number) => Object.assign(ball, { x, vx: 0, vy: 0, y: 0 }),
       dog: () => (dog.next = 0),
+      sleep: (i = 0, dream?: Cat['dream']) => Object.assign(cats[i], { state: 'sleep', sleepT: now(), dreamAt: dream ? now() + 1200 : 0, dream: dream ?? 'ear', until: now() + 60000 }),
+      wake: (i = 0) => Object.assign(cats[i], { until: 0 }),
+      bunch: (x = W / 2) => cats.forEach((c, i) => Object.assign(c, { x: x + i * 14, state: 'sit', sit: 1, until: now() + 15000, crowd: 0 })),
+      quiet: () => ((nextScuffle = nextPlay = moth.next = dog.next = now() + 60000), (scuffle = null)),
+      xs: () => cats.map((c) => Math.round(c.x)),
+      steps: () => cats.map((c) => c.stepping),
       spread: () => cats.forEach((c, i) => Object.assign(c, { x: ((i + 0.5) / cats.length) * W, state: 'sit', until: now() + 8000 })),
     };
   }

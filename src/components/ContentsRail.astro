@@ -595,7 +595,23 @@ let i = 0;
     fill: var(--paper);
   }
   .rail-cats :global(.coat-ink .shut .ln),
-  .rail-cats :global(.coat-ink .curl path:nth-last-child(1)) {
+  .rail-cats :global(.coat-ink .sleep-face) {
+    stroke: var(--paper);
+  }
+  /* the black cat curled up: a faint light line where head, paw and tail lie against its back */
+  .rail-cats :global(.seam) {
+    stroke: var(--paper);
+    stroke-width: 0.8;
+    opacity: 0.55;
+  }
+  /* asleep: the little nose */
+  .rail-cats :global(.sleep-nose) {
+    fill: var(--red-tape-soft);
+    stroke: var(--ink);
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+  }
+  .rail-cats :global(.coat-ink .sleep-nose) {
     stroke: var(--paper);
   }
   .rail-cats :global(.coat-ink .whisker) {
@@ -650,6 +666,7 @@ let i = 0;
     animation: float-up 1.6s var(--ease) forwards;
   }
   .rail-cats :global(.fx-z text) {
+    animation-duration: 2.4s; /* z's drift up slowly */
     font-family: var(--font-ui);
     font-size: 9px;
     fill: var(--ink-faint);
