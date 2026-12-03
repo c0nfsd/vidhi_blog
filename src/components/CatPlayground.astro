@@ -20,6 +20,7 @@ const { inRail = false } = Astro.props;
   </p>
   <div class="playground-frame">
     <canvas data-playground aria-hidden="true"></canvas>
+    <div class="playground-under" data-under aria-hidden="true"></div>
   </div>
 </section>
 
@@ -51,6 +52,17 @@ const { inRail = false } = Astro.props;
       height: 204px;
     }
   }
+  /* how much of the garden lies below the blue line (only on a phone, see below): the cats keep
+     above it. Measured by playground.ts */
+  .playground-under {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: var(--under, 0px);
+    visibility: hidden;
+    pointer-events: none;
+  }
 
   /* inside the Contents: a strip above the blue progress line, sharing the pinned screen with the cards */
   .playground.in-rail {
@@ -66,13 +78,17 @@ const { inRail = false } = Astro.props;
      bands above and below the cards, the garden grows into whatever room is left (as deeper
      ground), however tall the browser's own bars leave the screen */
   @media (max-width: 640px) and (orientation: portrait) {
+    /* The garden runs on down to the very bottom of the tallest the screen gets (the address bar
+       slid away), and the blue line sits where the screen ends right now, with ground below it.
+       While the bar is sliding the browser still reports the old height, so for a moment the
+       line is a little high; what shows beneath it then is more ground, never a blank strip. */
     .playground.in-rail {
+      --under: calc(26px + 100lvh - 100dvh);
       flex: 1 1 auto;
       display: flex;
       flex-direction: column;
-      min-height: 204px;
-      /* plus whatever the address bar gives back as it slides away, so the cards never move */
-      max-height: calc(46svh + 100dvh - 100svh);
+      min-height: calc(230px + 100lvh - 100svh);
+      max-height: calc(46svh + 26px + 100lvh - 100svh);
     }
     .in-rail .playground-frame {
       flex: 1 1 auto;

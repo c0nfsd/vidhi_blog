@@ -441,6 +441,10 @@ function drawCat(g: G, o: Rig, coat: Coat, big: number) {
 /* ============================================================ */
 function garden(cv: HTMLCanvasElement) {
   const frame = cv.parentElement!;
+  // how much of the garden is below the blue line (on a phone: ground that only shows while the
+  // address bar slides away); the cats keep above it
+  const under = frame.querySelector<HTMLElement>('[data-under]');
+  const underPx = () => under?.offsetHeight ?? 0;
   const ctx = cv.getContext('2d')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canHover = matchMedia('(hover: hover)').matches;
@@ -923,7 +927,7 @@ function garden(cv: HTMLCanvasElement) {
     ctx.imageSmoothingEnabled = false;
     HY = SKY + min(40, round((H - SKY) * 0.38)); // a tall garden (on a phone) gets more ground, not more sky
     bandTop = HY + 14;
-    bandBot = H - 4;
+    bandBot = H - 4 - round(underPx() / A);
     catScale = cw < 640 ? 0.64 : 0.76;
     // props, laid out across the width (the far ones only where there's room)
     const at = (k: number) => round(W * k);
@@ -1991,12 +1995,14 @@ function garden(cv: HTMLCanvasElement) {
     visible ? start() : stop();
   }, { rootMargin: '80px' }).observe(frame);
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : visible && start()));
-  let lastW = frame.clientWidth, lastH = frame.clientHeight;
-  new ResizeObserver(() => {
-    // the width, or the height by a step or more (a phone's garden grows into the room it's given)
-    if (frame.clientWidth === lastW && abs(frame.clientHeight - lastH) < A) return;
+  let lastW = frame.clientWidth, lastH = frame.clientHeight, lastU = underPx();
+  const watch = new ResizeObserver(() => {
+    // the width, or the height (or the line's place) by a step or more: a phone's garden grows
+    // into the room it's given, and its line moves as the address bar comes and goes
+    if (frame.clientWidth === lastW && abs(frame.clientHeight - lastH) < A && abs(underPx() - lastU) < A) return;
     lastW = frame.clientWidth;
     lastH = frame.clientHeight;
+    lastU = underPx();
     const oldW = W, oldTop = bandTop, oldBot = bandBot;
     if (layout()) {
       // only the height changed: everything keeps doing what it was doing, carried along with the
@@ -2024,7 +2030,9 @@ function garden(cv: HTMLCanvasElement) {
     ents.forEach((e) => (e.by = null));
     reel.by = null;
     draw(clock);
-  }).observe(frame);
+  });
+  watch.observe(frame);
+  if (under) watch.observe(under);
   new MutationObserver(() => { if (readPalette()) { bakeGround(); draw(clock); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 

@@ -32,7 +32,10 @@ if (rail && track) {
 
   function measure() {
     travel = Math.max(0, track!.scrollWidth - innerWidth);
-    rail!.style.height = `${innerHeight + travel}px`;
+    // the pinned panel can be a little taller than the window (on a phone it reaches under the
+    // address bar): the row has its whole travel before the panel moves on
+    const pin = rail!.querySelector<HTMLElement>('.rail-pin');
+    rail!.style.height = `${Math.max(innerHeight, pin?.offsetHeight ?? 0) + travel}px`;
     // The thread runs from the first card to the last.
     const cards = [...track!.querySelectorAll<HTMLElement>('.rail-card:not(.is-out)')];
     if (cards.length) {

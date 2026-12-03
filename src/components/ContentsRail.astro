@@ -132,7 +132,8 @@ let i = 0;
       var rail = document.querySelector('[data-rail]');
       var track = rail.querySelector('[data-rail-track]');
       var travel = Math.max(0, track.scrollWidth - innerWidth, into);
-      rail.style.height = innerHeight + travel + 'px';
+      var pin = rail.querySelector('.rail-pin');
+      rail.style.height = Math.max(innerHeight, pin ? pin.offsetHeight : 0) + travel + 'px';
       history.scrollRestoration = 'manual';
       scrollTo(0, rail.getBoundingClientRect().top + scrollY + into);
       track.style.transform = 'translate3d(' + -into + 'px, 0, 0)';
@@ -606,6 +607,14 @@ let i = 0;
       flex: 0 1 auto;
       margin-block: auto;
       padding-block: clamp(14px, 3svh, 32px) 18px;
+    }
+    /* the panel as tall as the screen ever gets, so nothing below it can show while the address
+       bar slides away; the line sits where the screen ends now, over the garden's ground */
+    .rail-pin {
+      height: 100lvh;
+    }
+    .rail-progress {
+      margin: calc(-32px - (100lvh - 100dvh)) var(--gutter) calc(20px + (100lvh - 100dvh));
     }
   }
   @media (prefers-reduced-motion: reduce) {
