@@ -1983,10 +1983,12 @@ function garden(cv: HTMLCanvasElement) {
     visible ? start() : stop();
   }, { rootMargin: '80px' }).observe(frame);
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : visible && start()));
-  let lastW = frame.clientWidth;
+  let lastW = frame.clientWidth, lastH = frame.clientHeight;
   new ResizeObserver(() => {
-    if (frame.clientWidth === lastW) return;
+    // the width, or the height by a step or more (a phone's garden grows into the room it's given)
+    if (frame.clientWidth === lastW && abs(frame.clientHeight - lastH) < A) return;
     lastW = frame.clientWidth;
+    lastH = frame.clientHeight;
     const oldW = W;
     layout();
     // whoever was flying through leaves; the next one comes along as usual

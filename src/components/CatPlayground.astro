@@ -63,10 +63,20 @@ const { inRail = false } = Astro.props;
     height: clamp(174px, calc(24vh + 24px), 234px);
   }
   /* a phone held upright has more height than the row of cards needs: rather than leave empty
-     bands above and below the cards, the garden takes that room (as deeper ground) */
+     bands above and below the cards, the garden grows into whatever room is left (as deeper
+     ground), however tall the browser's own bars leave the screen */
   @media (max-width: 640px) and (orientation: portrait) {
+    .playground.in-rail {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 204px;
+      max-height: 46svh;
+    }
     .in-rail .playground-frame {
-      height: clamp(204px, calc(100svh - 420px), 46svh);
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
     }
   }
   @media (max-height: 560px) {
