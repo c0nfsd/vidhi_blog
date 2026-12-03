@@ -27,7 +27,9 @@ const contentsPages = pages.flatMap((p, i) => (p.classList.contains('pg-contents
 const jumpContents = document.querySelector<HTMLButtonElement>('[data-jump="contents"]');
 const jumpLatest = document.querySelector<HTMLButtonElement>('[data-jump="latest"]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const narrow = matchMedia('(max-width: 640px)');
+// one page at a time on a phone, and on a tablet held upright (as Apple Books does): a two-page
+// spread there is a short, wide strip with half the screen empty under it
+const narrow = matchMedia('(max-width: 640px), (orientation: portrait) and (max-width: 1100px)');
 
 function session(k: string, v?: string | null): string | null {
   try {

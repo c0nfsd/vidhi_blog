@@ -1983,13 +1983,22 @@ function garden(cv: HTMLCanvasElement) {
     draw(t);
     if (visible && !document.hidden) raf = requestAnimationFrame(tick);
   }
-  const start = () => { if (!raf && !reduce) { last = 0; raf = requestAnimationFrame(tick); } };
+  // the garden can start out hidden (a phone on its side: no room for it) and only get a size
+  // later (turned upright): it's set up the first time it has one, and sits still while it has none
+  let ready = false;
+  const sized = () => frame.clientWidth > 0 && frame.clientHeight > 0;
+  const start = () => { if (ready && !raf && !reduce) { last = 0; raf = requestAnimationFrame(tick); } };
   const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+  function boot() {
+    if (ready || !sized()) return;
+    layout();
+    placeCats(0);
+    draw(0);
+    ready = true;
+  }
 
   readPalette();
-  layout();
-  placeCats(0);
-  draw(0);
+  boot();
   new IntersectionObserver(([en]) => {
     visible = en.isIntersecting;
     visible ? start() : stop();
@@ -1997,6 +2006,15 @@ function garden(cv: HTMLCanvasElement) {
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : visible && start()));
   let lastW = frame.clientWidth, lastH = frame.clientHeight, lastU = underPx();
   const watch = new ResizeObserver(() => {
+    if (!sized()) { stop(); return; } // hidden for now: everything waits as it is
+    if (!ready) {
+      boot();
+      lastW = frame.clientWidth;
+      lastH = frame.clientHeight;
+      lastU = underPx();
+      if (visible) start();
+      return;
+    }
     // the width, or the height (or the line's place) by a step or more: a phone's garden grows
     // into the room it's given, and its line moves as the address bar comes and goes
     if (frame.clientWidth === lastW && abs(frame.clientHeight - lastH) < A && abs(underPx() - lastU) < A) return;
