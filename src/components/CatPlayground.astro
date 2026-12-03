@@ -62,6 +62,13 @@ const { inRail = false } = Astro.props;
   .in-rail .playground-frame {
     height: clamp(174px, calc(24vh + 24px), 234px);
   }
+  /* a phone held upright has more height than the row of cards needs: rather than leave empty
+     bands above and below the cards, the garden takes that room (as deeper ground) */
+  @media (max-width: 640px) and (orientation: portrait) {
+    .in-rail .playground-frame {
+      height: clamp(204px, calc(100svh - 420px), 46svh);
+    }
+  }
   @media (max-height: 560px) {
     .playground.in-rail {
       display: none;

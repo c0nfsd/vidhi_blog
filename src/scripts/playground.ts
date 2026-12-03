@@ -921,7 +921,7 @@ function garden(cv: HTMLCanvasElement) {
     cv.style.width = W * A + 'px';
     cv.style.height = H * A + 'px';
     ctx.imageSmoothingEnabled = false;
-    HY = SKY + round((H - SKY) * 0.38);
+    HY = SKY + min(40, round((H - SKY) * 0.38)); // a tall garden (on a phone) gets more ground, not more sky
     bandTop = HY + 14;
     bandBot = H - 4;
     catScale = cw < 640 ? 0.64 : 0.76;
