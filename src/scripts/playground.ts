@@ -929,19 +929,27 @@ function garden(cv: HTMLCanvasElement) {
     const at = (k: number) => round(W * k);
     const fy = (k: number) => round(lerp(bandTop, bandBot, k));
     puddle = { x: at(0.36), y: fy(0.72), r: clamp(W * 0.05, 14, 26) };
-    ents = [
+    const next: Ent[] = [
       { kind: 'books', x: at(0.12), y: fy(0.35), top: BOOK_TOP, by: null },
       { kind: 'box', x: at(W < 300 ? 0.78 : 0.68), y: fy(0.42), by: null },
       { kind: 'flower', x: at(0.23), y: fy(0.12), ph: 0, sway: 0, red: true },
       { kind: 'flower', x: at(0.57), y: fy(0.88), ph: 2, sway: 0 },
     ];
     if (W > 300) {
-      ents.push({ kind: 'inkwell', x: at(0.5), y: fy(0.28) });
-      ents.push({ kind: 'flower', x: at(0.88), y: fy(0.2), ph: 4, sway: 0, red: true });
-      ents.push({ kind: 'flower', x: at(0.92), y: fy(0.62), ph: 1, sway: 0 });
+      next.push({ kind: 'inkwell', x: at(0.5), y: fy(0.28) });
+      next.push({ kind: 'flower', x: at(0.88), y: fy(0.2), ph: 4, sway: 0, red: true });
+      next.push({ kind: 'flower', x: at(0.92), y: fy(0.62), ph: 1, sway: 0 });
     }
-    reel = { x: at(0.46), y: fy(0.58), vx: 0, vy: 0, spin: 0, face: -1, by: null, bumpAt: 0, flickAt: -1e9 };
     bakeGround();
+    // the same props as before, only the ground deeper or shallower (a phone's address bar sliding
+    // in or out): move them where they belong and keep them, so whoever is on them stays put
+    if (next.length === ents.length && next.every((e, i) => e.kind === ents[i].kind && e.x === ents[i].x)) {
+      ents.forEach((e, i) => (e.y = next[i].y));
+      return true;
+    }
+    ents = next;
+    reel = { x: at(0.46), y: fy(0.58), vx: 0, vy: 0, spin: 0, face: -1, by: null, bumpAt: 0, flickAt: -1e9 };
+    return false;
   }
 
   const clampX = (x: number) => clamp(x, 20, W - 20);
@@ -1989,8 +1997,23 @@ function garden(cv: HTMLCanvasElement) {
     if (frame.clientWidth === lastW && abs(frame.clientHeight - lastH) < A) return;
     lastW = frame.clientWidth;
     lastH = frame.clientHeight;
-    const oldW = W;
-    layout();
+    const oldW = W, oldTop = bandTop, oldBot = bandBot;
+    if (layout()) {
+      // only the height changed: everything keeps doing what it was doing, carried along with the
+      // ground as it stretches (the props have just moved the same way)
+      const to = (y: number) => bandTop + ((y - oldTop) / max(1, oldBot - oldTop)) * (bandBot - bandTop);
+      const move = (s: Step | null) => { if (s?.go) s.go = [s.go[0], to(s.go[1])]; };
+      for (const c of cats) {
+        c.y = to(c.y);
+        if (c.hop) c.hop.y = to(c.hop.y);
+        move(c.step);
+        c.plan.forEach(move);
+      }
+      reel.y = to(reel.y);
+      if (flyer && flyer.kind !== 'bird') flyer.gy = to(flyer.gy);
+      draw(clock);
+      return;
+    }
     // whoever was flying through leaves; the next one comes along as usual
     if (flyer) { flyer = null; for (const c of watchers) c.look = null; watchers.clear(); nextFly = clock + rand(10, 25); }
     for (const c of cats) {

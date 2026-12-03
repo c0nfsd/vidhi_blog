@@ -71,7 +71,8 @@ const { inRail = false } = Astro.props;
       display: flex;
       flex-direction: column;
       min-height: 204px;
-      max-height: 46svh;
+      /* plus whatever the address bar gives back as it slides away, so the cards never move */
+      max-height: calc(46svh + 100dvh - 100svh);
     }
     .in-rail .playground-frame {
       flex: 1 1 auto;
