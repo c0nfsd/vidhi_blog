@@ -364,6 +364,7 @@ let i = 0;
     transition:
       transform 0.45s var(--ease),
       box-shadow 0.45s var(--ease);
+    cursor: pointer; /* still a hand while its address is put aside (rail.ts) */
   }
   a.rail-card:focus-visible {
     transform: translateY(calc(var(--lift, 0px) - 8px));

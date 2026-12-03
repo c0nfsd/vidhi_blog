@@ -213,6 +213,36 @@ if (rail && track) {
      hole there, which showed on the way back (the card vanishing, then popping in). */
   let opening: HTMLAnchorElement | null = null;
   let glider: HTMLElement | null = null;
+
+  /* No link preview while you look: a browser shows a link's address in a bar at the bottom of
+     the window whenever the mouse is over it, and here that bar sat right over the cats' garden.
+     So while the mouse rests on a card its address is put aside, and it's back the moment any
+     button goes down (and as the mouse leaves). A click, a Cmd/Ctrl- or middle-click and a
+     right-click's "open in new tab" all see a real link, exactly as before; a phone (touch) and
+     the keyboard are never touched. */
+  let bare: HTMLAnchorElement | null = null;
+  const dress = () => {
+    if (!bare) return;
+    if (bare.dataset.href) bare.setAttribute('href', bare.dataset.href);
+    bare = null;
+  };
+  track.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const card = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.rail-card');
+    if (!card || card === bare) return;
+    dress();
+    const href = card.getAttribute('href');
+    if (!href) return;
+    card.dataset.href = href;
+    card.removeAttribute('href');
+    bare = card;
+  });
+  track.addEventListener('pointerout', (e) => {
+    if (bare && !bare.contains(e.relatedTarget as Node | null)) dress();
+  });
+  addEventListener('pointerdown', dress, true); // before the click, and before any menu opens
+  addEventListener('keydown', dress, true); // Tab should still reach it
+  addEventListener('pagehide', dress);
   track.addEventListener('click', (e) => {
     const card = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.rail-card');
     if (!card || e.button !== 0) return;
@@ -287,7 +317,7 @@ if (rail && track) {
     if (!from || reduceMotion) return;
     setTimeout(() => {
       if (scrollY < railTop() - innerHeight * 0.4) return; // back on the book instead
-      const card = [...track!.querySelectorAll<HTMLAnchorElement>('a.rail-card')].find((c) => new URL(c.href).pathname === from);
+      const card = [...track!.querySelectorAll<HTMLAnchorElement>('a.rail-card')].find((c) => new URL(c.dataset.href ?? c.href, location.href).pathname === from);
       if (!card) return;
       const r = card.getBoundingClientRect();
       if (r.right < 0 || r.left > innerWidth) return;
