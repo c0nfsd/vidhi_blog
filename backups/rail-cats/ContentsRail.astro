@@ -1,0 +1,928 @@
+---
+/*
+ * Contents, laid out sideways below the book.
+ * Scrolling down pins this section and carries a row of entry cards from right to left,
+ * newest first (or oldest first), tied along one thread of red tape. Built from the posts, so a new entry
+ * simply joins the front of the row.
+ */
+import { getChapters } from '../lib/book';
+
+const all = await getChapters();
+const chapters = [...all].reverse(); // copy: never reorder the shared list
+const years: { year: number; entries: typeof chapters }[] = [];
+for (const c of chapters) {
+  const y = c.post.data.date.getFullYear();
+  if (years.at(-1)?.year !== y) years.push({ year: y, entries: [] });
+  years.at(-1)!.entries.push(c);
+}
+const first = all[0]?.post.data.date.getFullYear();
+const last = all.at(-1)?.post.data.date.getFullYear();
+const isHi = (s: string) => /\p{Script=Devanagari}/u.test(s);
+const dayMonth = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const latest = chapters[0];
+/** A line or two to tempt the reader: skips headings like "ABSTRACT" and stray fragments. */
+const teaser = (c: (typeof chapters)[number]) => {
+  const lines = (c.excerpt.length ? c.excerpt : [c.firstLine]).map((l) => l.trim()).filter(Boolean);
+  const heading = (l: string) => /[A-Z]/.test(l) && !/[a-z]/.test(l); // all capitals
+  const good = lines.filter((l) => !heading(l) && l.length >= 12);
+  let out = '';
+  for (const l of good.length ? good : lines.filter((l) => !heading(l))) {
+    out = out ? `${out} ${l}` : l;
+    if (out.length > 180) break;
+  }
+  return out;
+};
+/** Long or all-capitals titles are set smaller so they always fit their card. */
+const titleClass = (t: string) => [
+  t.length > 110 ? 'is-longest' : t.length > 64 ? 'is-long' : '',
+  // set in capitals (a one-letter title like "A" isn't)
+  (t.match(/[A-Z]/g) ?? []).length >= 3 && !/[a-z]/.test(t) ? 'is-caps' : '',
+];
+// A gentle, repeating stagger above and below the thread.
+const lift = [-14, 10, -4, 16, -10, 6];
+let i = 0;
+---
+
+<section class="rail" id="contents" aria-labelledby="rail-h" data-rail>
+  <div class="rail-pin">
+    <div class="rail-bar">
+      <div class="rail-controls">
+        <div class="rail-sort" role="group" aria-label="Order">
+          <button type="button" data-sort="newest" aria-pressed="true">newest</button>
+          <button type="button" data-sort="oldest" aria-pressed="false">oldest</button>
+        </div>
+        <nav class="rail-years" aria-label="Go to a year">
+          {years.map(({ year }) => <button type="button" data-year={year}>{year}</button>)}
+        </nav>
+      </div>
+      <p class="rail-tag caps" data-tag-box hidden>
+        <span>on</span> <span class="rail-tag-name" data-tag-name></span>
+        <button type="button" data-tag-clear aria-label="Show every entry">×</button>
+      </p>
+      <p class="caps rail-count" data-count>{all.length} entries · {first} – {last}</p>
+    </div>
+    <p class="rail-pull caps" aria-hidden="true">↑ keep scrolling up for the book</p>
+
+    <div class="rail-track" data-rail-track>
+      <div class="rail-intro">
+        <h2 id="rail-h">Contents</h2>
+        <p data-intro>Every entry so far, from the latest back to the first.</p>
+        <p class="caps hint" aria-hidden="true">keep scrolling <span>→</span></p>
+      </div>
+
+      {
+        years.map(({ year, entries }) => (
+          <div class="rail-group" data-group={year}>
+            <p class="rail-year" aria-hidden="true">{year}</p>
+            <h3 class="visually-hidden">{year}</h3>
+            {entries.map((c) => (
+              <a
+                class="rail-card"
+                href={`/read/${c.slug}/`}
+                style={`--lift: ${lift[i++ % lift.length]}px`}
+                data-n={c.number}
+                data-tags={JSON.stringify(c.post.data.tags.map((t) => t.toLowerCase()))}
+              >
+                {c === latest && <span class="rc-latest caps">latest</span>}
+                <span class="rc-top caps">
+                  <time class="rc-date" datetime={c.post.data.date.toISOString().slice(0, 10)}>{dayMonth(c.post.data.date)}</time>
+                  <span>{c.readingMinutes} min read</span>
+                </span>
+                <span class:list={['rc-title', ...titleClass(c.post.data.title)]} lang={isHi(c.post.data.title) ? 'hi' : undefined}>
+                  {c.post.data.title}
+                </span>
+                {teaser(c) ? (
+                  <span class="rc-line" lang={c.post.data.lang === 'hi' ? 'hi' : undefined}>
+                    {teaser(c)}
+                  </span>
+                ) : (
+                  // an entry that is only a picture shows the picture
+                  c.image && <img class="rc-pic" src={c.image} alt="" loading="lazy" decoding="async" />
+                )}
+              </a>
+            ))}
+          </div>
+        ))
+      }
+
+      <div class="rail-outro">
+        <p class="caps" data-outro data-newest={`where it began · ${first}`} data-oldest={`up to now · ${last}`}>where it began · {first}</p>
+        <p class="outro-line">More to come.</p>
+        <nav aria-label="More">
+          <a href="#contents">← back to the beginning</a>
+          <a href="#top" data-rail-top>back to the book ↑</a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="rail-cats" data-cats></div>
+    <div class="rail-progress" aria-hidden="true"><span></span></div>
+  </div>
+</section>
+{/* Back on the Contents (a reload, not a cache restore): put the page and the row back where
+    they were before the first frame, so a Contents card is in place for the entry's heading to
+    shrink back into. rail.ts takes over from here. The first frame waits for #rail-placed. */}
+<script is:inline>
+  (function () {
+    try {
+      var nav = performance.getEntriesByType('navigation')[0];
+      var into = Number(sessionStorage.getItem('vidhi:homeInto'));
+      if (!nav || nav.type !== 'back_forward' || !(into >= 0)) return;
+      var rail = document.querySelector('[data-rail]');
+      var track = rail.querySelector('[data-rail-track]');
+      var travel = Math.max(0, track.scrollWidth - innerWidth, into);
+      rail.style.height = innerHeight + travel + 'px';
+      history.scrollRestoration = 'manual';
+      scrollTo(0, rail.getBoundingClientRect().top + scrollY + into);
+      track.style.transform = 'translate3d(' + -into + 'px, 0, 0)';
+    } catch (e) {}
+  })();
+</script>
+<span id="rail-placed" hidden></span>
+
+<style>
+  .rail {
+    position: relative;
+    /* height is set by the script: one screen plus the width the row travels */
+  }
+  .rail-pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    /* clip, not hidden: a hidden box can still be scrolled sideways by the browser when Tab
+       focuses a card inside it, which would throw the row off its track */
+    overflow: hidden;
+    overflow: clip;
+    display: flex;
+    flex-direction: column;
+  }
+  .rail-bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    padding: 22px var(--gutter) 0;
+    opacity: calc(0.25 + var(--enter, 1) * 0.75);
+  }
+  .rail-bar p {
+    margin: 0;
+    font-size: 0.66rem;
+  }
+  .rail-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px 22px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rail-controls button {
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+    cursor: pointer;
+    transition: color 0.25s var(--ease);
+  }
+  .rail-controls button:hover {
+    color: var(--ink);
+  }
+  .rail-controls button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  /* newest | oldest */
+  .rail-sort {
+    display: flex;
+    gap: 12px;
+    padding-right: 22px;
+    border-right: 1px solid var(--rule);
+  }
+  .rail-sort button[aria-pressed='true'] {
+    color: var(--ink);
+    box-shadow: inset 0 -1px 0 var(--ink);
+  }
+  /* the years: the one in view is blue */
+  .rail-years {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .rail-years::-webkit-scrollbar {
+    display: none;
+  }
+  .rail-years button {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .rail-years button[aria-current='true'] {
+    color: var(--blue);
+  }
+  .rail-tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rail-tag[hidden] {
+    display: none;
+  }
+  .rail-tag-name {
+    color: var(--red-tape);
+  }
+  /* letter-spacing pulls Devanagari apart (its letters join up), so a Hindi subject is set close */
+  .rail-tag-name:lang(hi) {
+    font-family: 'Mukta', var(--font-ui);
+    letter-spacing: 0.02em;
+    font-size: 0.8rem;
+  }
+  .rail-tag button {
+    border: 0;
+    background: none;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .rail-group {
+    display: contents;
+  }
+  .rail-group.is-empty,
+  .rail-card.is-out {
+    display: none;
+  }
+
+  .rail-track {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: clamp(22px, 3vw, 40px);
+    width: max-content;
+    padding: 0 max(var(--gutter), 12vw) 0 var(--gutter);
+    will-change: transform;
+  }
+  /* the thread of red tape the cards are tied along */
+  .rail-track::before {
+    content: '';
+    position: absolute;
+    left: var(--thread-from, 0px);
+    width: var(--thread-len, 100%);
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--red-tape) 45%, transparent) 6%,
+      color-mix(in srgb, var(--red-tape) 45%, transparent) 94%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .rail-intro {
+    flex: 0 0 auto;
+    width: min(30rem, 78vw);
+    padding-right: clamp(12px, 4vw, 60px);
+  }
+  .rail-intro h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(3.2rem, 9vw, 6.4rem);
+    line-height: 0.95;
+    letter-spacing: 0.01em;
+  }
+  .rail-intro p {
+    margin: 0.8em 0 0;
+    color: var(--ink-soft);
+    font-style: italic;
+    max-width: 22em;
+  }
+  .rail-intro .hint {
+    font-style: normal;
+    font-size: 0.66rem;
+    margin-top: 2.2em;
+  }
+  .hint span {
+    display: inline-block;
+    animation: hint 2.4s ease-in-out infinite;
+  }
+  @keyframes hint {
+    50% {
+      transform: translateX(6px);
+    }
+  }
+
+  .rail-year {
+    position: relative;
+    z-index: 0;
+    flex: 0 0 auto;
+    margin: 0 -0.12em 0 0.2em;
+    font-family: var(--font-ui);
+    font-weight: 400;
+    font-size: clamp(64px, 13vw, 150px);
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--title-blue);
+    filter: blur(0.034em); /* in step with the type: as clear on a phone as on a wide screen */
+    opacity: 0.85;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .rail-card {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: clamp(232px, 21vw, 300px);
+    min-height: clamp(220px, 34vh, 300px);
+    max-height: min(64vh, 420px);
+    overflow: hidden;
+    padding: 16px 20px 18px;
+    background: var(--paper);
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: 7px;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent),
+      0 18px 40px -22px rgba(29, 31, 34, 0.45),
+      0 2px 4px rgba(29, 31, 34, 0.06);
+    transform: translateY(var(--lift, 0px));
+    transition:
+      transform 0.45s var(--ease),
+      box-shadow 0.45s var(--ease);
+  }
+  a.rail-card:focus-visible {
+    transform: translateY(calc(var(--lift, 0px) - 8px));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+      0 28px 50px -22px rgba(29, 31, 34, 0.5),
+      0 2px 4px rgba(29, 31, 34, 0.06);
+  }
+  /* lifted under a mouse only: on a touch screen, hover sticks after a tap */
+  @media (hover: hover) {
+    a.rail-card:hover {
+      transform: translateY(calc(var(--lift, 0px) - 8px));
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+        0 28px 50px -22px rgba(29, 31, 34, 0.5),
+        0 2px 4px rgba(29, 31, 34, 0.06);
+    }
+  }
+  a.rail-card:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+  .rc-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.62rem;
+  }
+  .rc-date {
+    color: var(--blue);
+  }
+  .rc-title {
+    flex: 0 0 auto;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.6rem;
+    line-height: 1.12;
+    /* never wider than the card, never taller than five lines */
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .rc-title.is-long {
+    font-size: 1.32rem;
+  }
+  .rc-title.is-longest {
+    font-size: 1.12rem;
+    -webkit-line-clamp: 6;
+  }
+  .rc-title.is-caps {
+    font-size: 1.12rem;
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+  }
+  .rc-title.is-caps.is-longest {
+    font-size: 0.98rem;
+  }
+  .rc-title:lang(hi) {
+    font-family: 'Tiro Devanagari Hindi', var(--font-deva);
+    font-size: 1.4rem;
+    line-height: 1.35;
+  }
+  @media (hover: hover) {
+    a.rail-card:hover .rc-title {
+      color: var(--red-tape);
+    }
+  }
+  .rc-pic {
+    display: block;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 120px;
+    margin-top: 12px;
+    object-fit: cover;
+    border-radius: 3px;
+  }
+  .rc-line {
+    min-height: 0;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+    color: var(--ink-soft);
+    font-style: italic;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .rc-line:lang(hi) {
+    font-style: normal;
+    font-family: var(--font-deva);
+    font-size: 0.92rem;
+  }
+  /* the newest entry wears a red-tape tab hanging from its top edge */
+  .rail-card:has(.rc-latest) {
+    padding-top: 30px;
+  }
+  .rc-latest {
+    position: absolute;
+    top: 0;
+    left: 20px;
+    padding: 4px 9px 3px;
+    background: var(--red-tape);
+    color: #fff;
+    border-radius: 0 0 3px 3px;
+    font-size: 0.56rem;
+    letter-spacing: 0.2em;
+    box-shadow: 0 3px 8px -3px rgba(192, 57, 43, 0.6);
+  }
+
+
+  .rail-outro {
+    flex: 0 0 auto;
+    width: min(24rem, 74vw);
+    padding-left: clamp(16px, 4vw, 60px);
+  }
+  .rail-outro p {
+    margin: 0;
+  }
+  .outro-line {
+    margin-top: 0.3em !important;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+  }
+  .rail-outro nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin-top: 1.4rem;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: 1.4px;
+  }
+  .rail-outro a {
+    color: var(--ink-soft);
+    text-decoration: none;
+  }
+  .rail-outro a:hover {
+    color: var(--blue);
+  }
+
+  /* the magnetic start: a cue that fades in while you pull up past the first card */
+  .rail-pull {
+    /* just under the bar, however many lines the bar takes (on a phone it wraps, and a tag
+       you've picked adds a line): takes no room itself, so the row doesn't move */
+    position: relative;
+    z-index: 2;
+    flex: none;
+    align-self: center;
+    height: 0;
+    top: 14px;
+    margin: 0;
+    font-size: 0.62rem;
+    color: var(--ink-soft);
+    white-space: nowrap; /* one line, all the way through its fade (not just while it's up) */
+    pointer-events: none;
+    transform: translateY(calc((1 - var(--pull, 0)) * 8px));
+    opacity: var(--pull, 0);
+    /* comes up quickly, goes away slowly */
+    transition:
+      opacity 0.6s var(--ease),
+      transform 0.6s var(--ease);
+  }
+  .rail[data-cue] .rail-pull {
+    transition-duration: 0.3s;
+  }
+  .rail-progress {
+    height: 1px;
+    margin: 0 var(--gutter) 26px;
+    background: var(--rule);
+  }
+  .rail-progress span {
+    display: block;
+    height: 100%;
+    background: var(--blue);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+  }
+
+  /* the cats' floor: they live on the progress line */
+  .rail-cats {
+    position: relative;
+    flex: none;
+    height: 64px;
+    margin: -18px var(--gutter) 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .rail-cats :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .rail-cats :global(.ln) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rail-cats :global(.ln.fill) {
+    fill: var(--paper);
+  }
+  .rail-cats :global(.ln.faint) {
+    stroke: var(--ink-faint);
+  }
+  .rail-cats :global(.leg),
+  .rail-cats :global(.tail) {
+    stroke-width: 1.6;
+  }
+  .rail-cats :global(.whisker) {
+    stroke-width: 0.7;
+    stroke: var(--ink-soft);
+  }
+  .rail-cats :global(.ink) {
+    fill: var(--ink);
+  }
+  .rail-cats :global(.glint) {
+    stroke-width: 0.8;
+    stroke: var(--ink-faint);
+  }
+  .rail-cats :global(.barb) {
+    stroke-width: 0.7;
+  }
+  .rail-cats :global(.tape) {
+    fill: none;
+    stroke: var(--red-tape);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .rail-cats :global(.collar) {
+    stroke-width: 1.8;
+  }
+  .rail-cats :global(.eyes) {
+    fill: var(--ink);
+  }
+  /* the black cat */
+  .rail-cats :global(.coat-ink .ln.fill) {
+    fill: var(--ink);
+  }
+  .rail-cats :global(.coat-ink .eyes) {
+    fill: var(--paper);
+  }
+  .rail-cats :global(.coat-ink .shut .ln),
+  .rail-cats :global(.coat-ink .sleep-face) {
+    stroke: var(--paper);
+  }
+  /* the black cat curled up: a faint light line where head, paw and tail lie against its back */
+  .rail-cats :global(.seam) {
+    stroke: var(--paper);
+    stroke-width: 0.8;
+    opacity: 0.55;
+  }
+  /* asleep: the little nose */
+  .rail-cats :global(.sleep-nose) {
+    fill: var(--red-tape-soft);
+    stroke: var(--ink);
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+  }
+  .rail-cats :global(.coat-ink .sleep-nose) {
+    stroke: var(--paper);
+  }
+  .rail-cats :global(.coat-ink .whisker) {
+    stroke: var(--ink-soft);
+  }
+  .rail-cats :global(.awake),
+  .rail-cats :global(.curl),
+  .rail-cats :global(.eyes),
+  .rail-cats :global(.shut) {
+    transition: opacity 0.35s var(--ease);
+  }
+  .rail-cats :global(.eyes),
+  .rail-cats :global(.shut) {
+    transition-duration: 0.08s;
+  }
+  .rail-cats :global(.hit) {
+    fill: transparent;
+    pointer-events: all;
+  }
+  .rail-cats :global(.cat),
+  .rail-cats :global(.reel) {
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rail-cats :global(.tape-trail) {
+    fill: none;
+    stroke: var(--red-tape);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rail-cats :global(.reel-body) {
+    fill: var(--red-tape);
+  }
+  .rail-cats :global(.reel-line) {
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    opacity: 0.8;
+  }
+  .rail-cats :global(.steam) {
+    animation: steam 3s ease-in-out infinite;
+  }
+  .rail-cats :global(.fx-heart) {
+    fill: var(--red-tape);
+  }
+  .rail-cats :global(.fx-heart path),
+  .rail-cats :global(.fx-z text) {
+    animation: float-up 1.6s var(--ease) forwards;
+  }
+  .rail-cats :global(.fx-z text) {
+    animation-duration: 2.4s; /* z's drift up slowly */
+    font-family: var(--font-ui);
+    font-size: 9px;
+    fill: var(--ink-faint);
+  }
+  .rail-cats :global(.cat) {
+    transition: opacity 0.12s linear; /* into and out of the scuffle's cloud */
+  }
+  .rail-cats :global(.mouth) {
+    fill: var(--red-tape);
+    stroke: var(--ink);
+    stroke-width: 0.7;
+    transition: opacity 0.15s;
+  }
+  .rail-cats :global(.coat-ink .mouth) {
+    stroke: var(--paper);
+  }
+  /* the scuffle */
+  .rail-cats :global(.scuffle .puff.dark),
+  .rail-cats :global(.scuffle .leg.dark) {
+    fill: var(--ink);
+  }
+  .rail-cats :global(.scuffle .leg.dark) {
+    stroke-width: 2.2;
+  }
+  .rail-cats :global(.scuffle-in) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .rail-cats :global(.scuffle.is-out .scuffle-in) {
+    animation: cloud-out 0.3s var(--ease) forwards;
+  }
+  @keyframes cloud-out {
+    to {
+      opacity: 0;
+      transform: scale(1.45);
+    }
+  }
+  .rail-cats :global(.fx-star path) {
+    stroke: var(--ink-soft);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    animation: star-fly 0.85s var(--ease) forwards;
+  }
+  @keyframes star-fly {
+    from {
+      opacity: 1;
+      transform: translate(0, 0) scale(0.5) rotate(0deg);
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg);
+    }
+  }
+  .rail-cats :global(.fx-swish path) {
+    fill: none;
+    stroke: var(--ink-faint);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-dasharray: 14;
+    animation: swish 0.4s var(--ease) forwards;
+  }
+  @keyframes swish {
+    from {
+      stroke-dashoffset: 14;
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: -14;
+      opacity: 0;
+    }
+  }
+  .rail-cats :global(.fx-hiss path) {
+    fill: none;
+    stroke: var(--red-tape);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: float-up 0.9s var(--ease) forwards;
+  }
+  /* the box */
+  .rail-cats :global(.box .ln) {
+    stroke: var(--ink-soft); /* a lighter line than the animals, so it stays in the background */
+    stroke-width: 1.1;
+  }
+  .rail-cats :global(.box-in) {
+    fill: var(--ink-faint);
+    opacity: 0.35;
+  }
+  /* a soft shadow where it stands, so it sits on the floor rather than over it */
+  .rail-cats :global(.box-shadow) {
+    fill: var(--ink);
+    opacity: 0.14;
+  }
+  /* a puff of dust where a paw lands */
+  .rail-cats :global(.fx-dust path) {
+    fill: none;
+    stroke: var(--ink-faint);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    animation: dust 0.5s var(--ease) forwards;
+  }
+  @keyframes dust {
+    from {
+      opacity: 0.9;
+      transform: scale(0.5);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.3) translateY(-2px);
+    }
+  }
+  /* the dog */
+  .rail-cats :global(.dog) {
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rail-cats :global(.dog-ink) {
+    fill: var(--ink);
+  }
+  .rail-cats :global(.dog-shine) {
+    fill: var(--paper);
+  }
+  .rail-cats :global(.dog-blush) {
+    fill: var(--red-tape);
+    opacity: 0.3;
+  }
+  .rail-cats :global(.dog-tongue) {
+    fill: var(--red-tape);
+    stroke: var(--ink);
+    stroke-width: 0.6;
+    transition: opacity 0.15s;
+  }
+  .rail-cats :global(.dog-tag) {
+    fill: var(--red-tape);
+  }
+  .rail-cats :global(.dog-leg) {
+    stroke-width: 2.8;
+  }
+  .rail-cats :global(.dog-thigh) {
+    stroke-width: 1; /* an inner fold, finer than the outline */
+  }
+  .rail-cats :global(.dog-tail) {
+    stroke-width: 2.2;
+  }
+  .rail-cats :global(.dog path),
+  .rail-cats :global(.dog g) {
+    transition: opacity 0.1s;
+  }
+  .rail-cats :global(.fx-alarm path) {
+    fill: none;
+    stroke: var(--red-tape);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    animation: float-up 1s var(--ease) forwards;
+  }
+  .rail-cats :global(.fx-sniff path) {
+    fill: none;
+    stroke: var(--ink-faint);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    animation: float-up 0.7s var(--ease) forwards;
+  }
+  /* the moth */
+  .rail-cats :global(.moth-wing) {
+    fill: var(--paper);
+    stroke: var(--ink-soft);
+    stroke-width: 0.7;
+  }
+  .rail-cats :global(.moth-wing.back) {
+    fill: var(--ink-faint);
+    opacity: 0.6;
+  }
+  .rail-cats :global(.moth-body) {
+    fill: var(--ink);
+  }
+  /* back from reading: the card you read gives a small lift and settles (nothing hidden) */
+  .rail-card:global(.is-from) {
+    animation: card-home 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  @keyframes card-home {
+    35% {
+      transform: translateY(calc(var(--lift, 0px) - 10px)) scale(1.03);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--red-tape) 30%, transparent),
+        0 30px 52px -22px rgba(29, 31, 34, 0.45);
+    }
+  }
+  @keyframes float-up {
+    from {
+      opacity: 0;
+      transform: translate(0, 2px) scale(0.6);
+    }
+    20% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translate(3px, -18px) scale(1.1);
+    }
+  }
+  @keyframes steam {
+    50% {
+      opacity: 0.2;
+      transform: translateY(-1.5px);
+    }
+  }
+  @media (max-height: 560px) {
+    .rail-cats {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .rail-count {
+      display: none;
+    }
+    .rail-controls {
+      width: 100%;
+      gap: 8px 16px;
+    }
+    .rail-sort {
+      padding-right: 16px;
+    }
+    .rail-card {
+      width: min(74vw, 280px);
+      min-height: 250px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hint span {
+      animation: none;
+    }
+  }
+</style>
+
+<script src="../scripts/rail.ts"></script>
+<script src="../scripts/cats.ts"></script>

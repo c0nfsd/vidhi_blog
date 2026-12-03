@@ -6,6 +6,7 @@
  * simply joins the front of the row.
  */
 import { getChapters } from '../lib/book';
+import CatPlayground from './CatPlayground.astro';
 
 const all = await getChapters();
 const chapters = [...all].reverse(); // copy: never reorder the shared list
@@ -115,8 +116,8 @@ let i = 0;
       </div>
     </div>
 
-    <div class="rail-cats" data-cats></div>
-    <div class="rail-progress" aria-hidden="true"><span></span></div>
+    <CatPlayground inRail />
+    <div class="rail-progress" data-thread aria-hidden="true"></div>
   </div>
 </section>
 {/* Back on the Contents (a reload, not a cache restore): put the page and the row back where
@@ -537,333 +538,34 @@ let i = 0;
   .rail[data-cue] .rail-pull {
     transition-duration: 0.3s;
   }
+  /* the progress line: a thin blue thread along the bottom of the garden (thread.ts) */
   .rail-progress {
-    height: 1px;
-    margin: 0 var(--gutter) 26px;
-    background: var(--rule);
-  }
-  .rail-progress span {
-    display: block;
-    height: 100%;
-    background: var(--blue);
-    transform-origin: left;
-    transform: scaleX(var(--p, 0));
-  }
-
-  /* the cats' floor: they live on the progress line */
-  .rail-cats {
     position: relative;
+    z-index: 2;
     flex: none;
-    height: 64px;
-    margin: -18px var(--gutter) 0;
-    z-index: 1;
-    pointer-events: none;
+    height: 12px;
+    margin: -6px var(--gutter) 20px; /* the line itself lies right on the garden's bottom edge */
   }
-  .rail-cats :global(svg) {
+  .rail-progress :global(.thread) {
     display: block;
-    width: 100%;
-    height: 100%;
     overflow: visible;
   }
-  .rail-cats :global(.ln) {
+  .rail-progress :global(.thread-guide) {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  .rail-progress :global(.thread-line) {
     fill: none;
-    stroke: var(--ink);
-    stroke-width: 1.3;
+    stroke: var(--blue);
+    stroke-width: 1.4;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .rail-cats :global(.ln.fill) {
-    fill: var(--paper);
+  .rail-progress :global(.thread-end) {
+    fill: var(--blue);
+    transition: opacity 0.3s var(--ease);
   }
-  .rail-cats :global(.ln.faint) {
-    stroke: var(--ink-faint);
-  }
-  .rail-cats :global(.leg),
-  .rail-cats :global(.tail) {
-    stroke-width: 1.6;
-  }
-  .rail-cats :global(.whisker) {
-    stroke-width: 0.7;
-    stroke: var(--ink-soft);
-  }
-  .rail-cats :global(.ink) {
-    fill: var(--ink);
-  }
-  .rail-cats :global(.glint) {
-    stroke-width: 0.8;
-    stroke: var(--ink-faint);
-  }
-  .rail-cats :global(.barb) {
-    stroke-width: 0.7;
-  }
-  .rail-cats :global(.tape) {
-    fill: none;
-    stroke: var(--red-tape);
-    stroke-width: 1.5;
-    stroke-linecap: round;
-  }
-  .rail-cats :global(.collar) {
-    stroke-width: 1.8;
-  }
-  .rail-cats :global(.eyes) {
-    fill: var(--ink);
-  }
-  /* the black cat */
-  .rail-cats :global(.coat-ink .ln.fill) {
-    fill: var(--ink);
-  }
-  .rail-cats :global(.coat-ink .eyes) {
-    fill: var(--paper);
-  }
-  .rail-cats :global(.coat-ink .shut .ln),
-  .rail-cats :global(.coat-ink .sleep-face) {
-    stroke: var(--paper);
-  }
-  /* the black cat curled up: a faint light line where head, paw and tail lie against its back */
-  .rail-cats :global(.seam) {
-    stroke: var(--paper);
-    stroke-width: 0.8;
-    opacity: 0.55;
-  }
-  /* asleep: the little nose */
-  .rail-cats :global(.sleep-nose) {
-    fill: var(--red-tape-soft);
-    stroke: var(--ink);
-    stroke-width: 0.6;
-    stroke-linejoin: round;
-  }
-  .rail-cats :global(.coat-ink .sleep-nose) {
-    stroke: var(--paper);
-  }
-  .rail-cats :global(.coat-ink .whisker) {
-    stroke: var(--ink-soft);
-  }
-  .rail-cats :global(.awake),
-  .rail-cats :global(.curl),
-  .rail-cats :global(.eyes),
-  .rail-cats :global(.shut) {
-    transition: opacity 0.35s var(--ease);
-  }
-  .rail-cats :global(.eyes),
-  .rail-cats :global(.shut) {
-    transition-duration: 0.08s;
-  }
-  .rail-cats :global(.hit) {
-    fill: transparent;
-    pointer-events: all;
-  }
-  .rail-cats :global(.cat),
-  .rail-cats :global(.reel) {
-    pointer-events: auto;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .rail-cats :global(.tape-trail) {
-    fill: none;
-    stroke: var(--red-tape);
-    stroke-width: 1.3;
-    stroke-linecap: round;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .rail-cats :global(.reel-body) {
-    fill: var(--red-tape);
-  }
-  .rail-cats :global(.reel-line) {
-    fill: none;
-    stroke: var(--paper);
-    stroke-width: 0.9;
-    stroke-linecap: round;
-    opacity: 0.8;
-  }
-  .rail-cats :global(.steam) {
-    animation: steam 3s ease-in-out infinite;
-  }
-  .rail-cats :global(.fx-heart) {
-    fill: var(--red-tape);
-  }
-  .rail-cats :global(.fx-heart path),
-  .rail-cats :global(.fx-z text) {
-    animation: float-up 1.6s var(--ease) forwards;
-  }
-  .rail-cats :global(.fx-z text) {
-    animation-duration: 2.4s; /* z's drift up slowly */
-    font-family: var(--font-ui);
-    font-size: 9px;
-    fill: var(--ink-faint);
-  }
-  .rail-cats :global(.cat) {
-    transition: opacity 0.12s linear; /* into and out of the scuffle's cloud */
-  }
-  .rail-cats :global(.mouth) {
-    fill: var(--red-tape);
-    stroke: var(--ink);
-    stroke-width: 0.7;
-    transition: opacity 0.15s;
-  }
-  .rail-cats :global(.coat-ink .mouth) {
-    stroke: var(--paper);
-  }
-  /* the scuffle */
-  .rail-cats :global(.scuffle .puff.dark),
-  .rail-cats :global(.scuffle .leg.dark) {
-    fill: var(--ink);
-  }
-  .rail-cats :global(.scuffle .leg.dark) {
-    stroke-width: 2.2;
-  }
-  .rail-cats :global(.scuffle-in) {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .rail-cats :global(.scuffle.is-out .scuffle-in) {
-    animation: cloud-out 0.3s var(--ease) forwards;
-  }
-  @keyframes cloud-out {
-    to {
-      opacity: 0;
-      transform: scale(1.45);
-    }
-  }
-  .rail-cats :global(.fx-star path) {
-    stroke: var(--ink-soft);
-    stroke-width: 0.9;
-    stroke-linecap: round;
-    animation: star-fly 0.85s var(--ease) forwards;
-  }
-  @keyframes star-fly {
-    from {
-      opacity: 1;
-      transform: translate(0, 0) scale(0.5) rotate(0deg);
-    }
-    to {
-      opacity: 0;
-      transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg);
-    }
-  }
-  .rail-cats :global(.fx-swish path) {
-    fill: none;
-    stroke: var(--ink-faint);
-    stroke-width: 1.1;
-    stroke-linecap: round;
-    stroke-dasharray: 14;
-    animation: swish 0.4s var(--ease) forwards;
-  }
-  @keyframes swish {
-    from {
-      stroke-dashoffset: 14;
-      opacity: 1;
-    }
-    to {
-      stroke-dashoffset: -14;
-      opacity: 0;
-    }
-  }
-  .rail-cats :global(.fx-hiss path) {
-    fill: none;
-    stroke: var(--red-tape);
-    stroke-width: 1.1;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    animation: float-up 0.9s var(--ease) forwards;
-  }
-  /* the box */
-  .rail-cats :global(.box .ln) {
-    stroke: var(--ink-soft); /* a lighter line than the animals, so it stays in the background */
-    stroke-width: 1.1;
-  }
-  .rail-cats :global(.box-in) {
-    fill: var(--ink-faint);
-    opacity: 0.35;
-  }
-  /* a soft shadow where it stands, so it sits on the floor rather than over it */
-  .rail-cats :global(.box-shadow) {
-    fill: var(--ink);
-    opacity: 0.14;
-  }
-  /* a puff of dust where a paw lands */
-  .rail-cats :global(.fx-dust path) {
-    fill: none;
-    stroke: var(--ink-faint);
-    stroke-width: 0.9;
-    stroke-linecap: round;
-    animation: dust 0.5s var(--ease) forwards;
-  }
-  @keyframes dust {
-    from {
-      opacity: 0.9;
-      transform: scale(0.5);
-    }
-    to {
-      opacity: 0;
-      transform: scale(1.3) translateY(-2px);
-    }
-  }
-  /* the dog */
-  .rail-cats :global(.dog) {
-    pointer-events: auto;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .rail-cats :global(.dog-ink) {
-    fill: var(--ink);
-  }
-  .rail-cats :global(.dog-shine) {
-    fill: var(--paper);
-  }
-  .rail-cats :global(.dog-blush) {
-    fill: var(--red-tape);
-    opacity: 0.3;
-  }
-  .rail-cats :global(.dog-tongue) {
-    fill: var(--red-tape);
-    stroke: var(--ink);
-    stroke-width: 0.6;
-    transition: opacity 0.15s;
-  }
-  .rail-cats :global(.dog-tag) {
-    fill: var(--red-tape);
-  }
-  .rail-cats :global(.dog-leg) {
-    stroke-width: 2.8;
-  }
-  .rail-cats :global(.dog-thigh) {
-    stroke-width: 1; /* an inner fold, finer than the outline */
-  }
-  .rail-cats :global(.dog-tail) {
-    stroke-width: 2.2;
-  }
-  .rail-cats :global(.dog path),
-  .rail-cats :global(.dog g) {
-    transition: opacity 0.1s;
-  }
-  .rail-cats :global(.fx-alarm path) {
-    fill: none;
-    stroke: var(--red-tape);
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    animation: float-up 1s var(--ease) forwards;
-  }
-  .rail-cats :global(.fx-sniff path) {
-    fill: none;
-    stroke: var(--ink-faint);
-    stroke-width: 0.9;
-    stroke-linecap: round;
-    animation: float-up 0.7s var(--ease) forwards;
-  }
-  /* the moth */
-  .rail-cats :global(.moth-wing) {
-    fill: var(--paper);
-    stroke: var(--ink-soft);
-    stroke-width: 0.7;
-  }
-  .rail-cats :global(.moth-wing.back) {
-    fill: var(--ink-faint);
-    opacity: 0.6;
-  }
-  .rail-cats :global(.moth-body) {
-    fill: var(--ink);
-  }
+
   /* back from reading: the card you read gives a small lift and settles (nothing hidden) */
   .rail-card:global(.is-from) {
     animation: card-home 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
@@ -876,31 +578,6 @@ let i = 0;
         0 30px 52px -22px rgba(29, 31, 34, 0.45);
     }
   }
-  @keyframes float-up {
-    from {
-      opacity: 0;
-      transform: translate(0, 2px) scale(0.6);
-    }
-    20% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      transform: translate(3px, -18px) scale(1.1);
-    }
-  }
-  @keyframes steam {
-    50% {
-      opacity: 0.2;
-      transform: translateY(-1.5px);
-    }
-  }
-  @media (max-height: 560px) {
-    .rail-cats {
-      display: none;
-    }
-  }
-
   @media (max-width: 640px) {
     .rail-count {
       display: none;
@@ -925,4 +602,4 @@ let i = 0;
 </style>
 
 <script src="../scripts/rail.ts"></script>
-<script src="../scripts/cats.ts"></script>
+<script src="../scripts/thread.ts"></script>

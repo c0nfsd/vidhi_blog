@@ -1,0 +1,72 @@
+---
+/*
+ * The cats' garden, at the very bottom of the home page.
+ * A strip of stippled ground where a few round, chunky cats live their own lives: they wander,
+ * sit, wash, stretch, nap in the box, climb the books, drink at the ink puddle. Come near with
+ * the mouse and they follow you; pet one for a heart; click the ground to call one over; flick
+ * the reel of red tape and somebody will chase it. Drawn in code (src/scripts/playground.ts).
+ */
+
+interface Props {
+  /** set inside the Contents, standing on its blue line (in place of the old line-drawn cats) */
+  inRail?: boolean;
+}
+const { inRail = false } = Astro.props;
+---
+
+<section class:list={['playground', { 'in-rail': inRail }]} aria-label="The cats' garden">
+  <p class="visually-hidden">
+    A small stippled garden where four cats play. Pet a cat, click the ground to call one, or flick the red reel.
+  </p>
+  <div class="playground-frame">
+    <canvas data-playground aria-hidden="true"></canvas>
+  </div>
+</section>
+
+<style>
+  .playground {
+    position: relative;
+    /* full bleed, whatever the page's own margins */
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding-top: clamp(32px, 6vw, 72px);
+  }
+  .playground-frame {
+    position: relative;
+    height: 244px; /* the top strip is open sky, for the bird */
+    overflow: hidden;
+  }
+  .playground canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  @media (max-width: 640px) {
+    .playground-frame {
+      height: 204px;
+    }
+  }
+
+  /* inside the Contents: a strip above the blue progress line, sharing the pinned screen with the cards */
+  .playground.in-rail {
+    flex: none;
+    width: auto;
+    margin: 0;
+    padding-top: 0;
+  }
+  .in-rail .playground-frame {
+    height: clamp(174px, calc(24vh + 24px), 234px);
+  }
+  @media (max-height: 560px) {
+    .playground.in-rail {
+      display: none;
+    }
+  }
+</style>
+
+<script src="../scripts/playground.ts"></script>
