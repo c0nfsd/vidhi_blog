@@ -482,6 +482,10 @@ function garden(cv: HTMLCanvasElement) {
   const css = (c: number[], a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
   /* ---------- props ---------- */
+  type FlowerForm = 'daisy5' | 'daisy6' | 'daisy8' | 'tulip' | 'bell' | 'sprig' | 'bud';
+  // stem height of each kind (world units, before `h`), and where its head is, from the stem top
+  const FLOWER_STEM: Record<FlowerForm, number> = { daisy5: 16, daisy6: 16, daisy8: 17, tulip: 15, bell: 17, sprig: 12, bud: 11 };
+  const FLOWER_HEAD: Record<FlowerForm, V2> = { daisy5: [0, -1], daisy6: [0, -1], daisy8: [0, -1], tulip: [0, -4], bell: [3, -1.5], sprig: [0, -1], bud: [0, -2.6] };
   interface Ent {
     kind: 'books' | 'box' | 'inkwell' | 'flower';
     x: number;
@@ -491,6 +495,8 @@ function garden(cv: HTMLCanvasElement) {
     sway?: number;
     ph?: number;
     red?: boolean;
+    form?: FlowerForm;
+    h?: number; // a flower's stem, taller or shorter
   }
   let ents: Ent[] = [];
   let puddle = { x: 0, y: 0, r: 0 };
@@ -633,36 +639,108 @@ function garden(cv: HTMLCanvasElement) {
       line(g, -2, -12.8, -2, -10.8, 'ink', 0.4);
       ell(g, 4.4, -2.4, 1.2, 0.5, 'paper');
     });
-  const flowerSpr = (lean: number, red: boolean) =>
-    sprite(`flower${lean}${red}`, 24, 30, 12, 29, (g) => {
-      const tx = lean * 2.4;
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.quadraticCurveTo(lean * 0.4, -8, tx, -16);
-      g.strokeStyle = RAW.ink;
-      g.lineWidth = 0.9;
-      g.stroke();
-      const leaf = (x: number, y: number, a: number, l: number) => {
+  /* Flowers come in a few kinds, so a patch of them reads as a meadow rather than one stamp
+     repeated: daisies (five, six or eight petals), tulips, a nodding bell, a sprig of tiny
+     blossoms, a closed bud. `h` makes the stem taller or shorter. */
+  const flowerSpr = (lean: number, red: boolean, form: FlowerForm = 'daisy6', h = 1) =>
+    sprite(`flower${lean}${red}${form}${h}`, 26, 32, 13, 31, (g) => {
+      const st = FLOWER_STEM[form] * h, tx = lean * 2.4;
+      const fill: Tone = red ? 'red' : 'paper';
+      const stem = (x2: number, y2: number, cx: number, cy: number, w = 0.9) => {
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.quadraticCurveTo(cx, cy, x2, y2);
+        g.strokeStyle = RAW.ink;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke();
+      };
+      const leaf = (x: number, y: number, a: number, l: number, w = 1.9) => {
         g.save();
         g.translate(x, y);
         g.rotate(a);
-        ell(g, l / 2, 0, l / 2 + 0.6, 1.9, 'ink');
-        ell(g, l / 2, 0, l / 2 - 0.1, 1.2, 'paper');
+        ell(g, l / 2, 0, l / 2 + 0.6, w, 'ink');
+        ell(g, l / 2, 0, l / 2 - 0.1, w * 0.63, 'paper');
         line(g, 0, 0, l - 0.4, 0, 'ink', 0.3);
         g.restore();
       };
-      leaf(lean * 0.1, -4, PI + 0.5, 5.5);
-      leaf(lean * 0.3, -8.5, -0.5, 4.8);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU - PI / 2;
-        ell(g, tx + cos(a) * 3.3, -17 + sin(a) * 3.3, 2.6, 1.7, 'ink', a);
+      if (form === 'daisy5' || form === 'daisy6' || form === 'daisy8') {
+        stem(tx, -st, lean * 0.4, -st / 2);
+        leaf(lean * 0.1, -st * 0.25, PI + 0.5, 5.5 * min(1, h));
+        leaf(lean * 0.3, -st * 0.53, -0.5, 4.8 * min(1, h));
+        const n = form === 'daisy5' ? 5 : form === 'daisy6' ? 6 : 8;
+        const [r, a1, b1, a2, b2] = n === 5 ? [3.1, 2.8, 2, 2.1, 1.35] : n === 6 ? [3.3, 2.6, 1.7, 1.9, 1.05] : [3.5, 2.5, 1.15, 1.85, 0.6];
+        const cy = -st - 1;
+        for (let i = 0; i < n; i++) { const a = (i / n) * TAU - PI / 2; ell(g, tx + cos(a) * r, cy + sin(a) * r, a1, b1, 'ink', a); }
+        for (let i = 0; i < n; i++) { const a = (i / n) * TAU - PI / 2; ell(g, tx + cos(a) * r, cy + sin(a) * r, a2, b2, fill, a); }
+        ell(g, tx, cy, n === 8 ? 1.6 : 1.9, n === 8 ? 1.6 : 1.9, 'ink');
+        ell(g, tx, cy, n === 8 ? 1 : 1.3, n === 8 ? 1 : 1.3, 'shade');
+      } else if (form === 'tulip') {
+        stem(tx, -st, lean * 0.3, -st / 2);
+        // one long blade from the foot, and a shorter one the other way
+        leaf(0, -0.5, -PI / 2 + 0.42, 9 * min(1, h), 1.5);
+        leaf(0, -0.5, -PI / 2 - 0.6, 6 * min(1, h), 1.4);
+        // a rounded cup with three soft points along its rim
+        const b = -st + 0.6, cy = b - 3.6;
+        const tips = (grow: number): V2[][] => [-1, 0, 1].map((i) => {
+          const x = tx + i * 2.1, top = cy - 4.6 - (i ? 0 : 0.6) + grow * 0.2;
+          return [[x - 1.6 - grow, cy - 0.6], [x - 0.3 * i, top - grow], [x + 1.6 + grow, cy - 0.6]];
+        });
+        ell(g, tx, cy, 3.6, 4, 'ink');
+        tips(0.6).forEach((t) => poly(g, t, 'ink'));
+        ell(g, tx, cy + 0.2, 2.7, 3.1, fill);
+        tips(-0.2).forEach((t) => poly(g, t.map(([x, y]) => [x, y + 0.7] as V2), fill));
+        line(g, tx - 1.05, cy - 2.6, tx - 0.9, cy + 2.6, 'ink', 0.35);
+        line(g, tx + 1.05, cy - 2.6, tx + 0.9, cy + 2.6, 'ink', 0.35);
+      } else if (form === 'bell') {
+        // the stem rises, then nods over: the bell hangs off the end, a bud on a little side shoot
+        const top: V2 = [tx + 0.6, -st];
+        stem(top[0], top[1], lean * 0.3, -st / 2);
+        g.beginPath();
+        g.moveTo(top[0], top[1]);
+        g.quadraticCurveTo(top[0] + 3.4, top[1] - 2.6, top[0] + 5.2, top[1] + 0.6);
+        g.strokeStyle = RAW.ink;
+        g.lineWidth = 0.8;
+        g.stroke();
+        leaf(lean * 0.1, -st * 0.3, PI + 0.55, 5.2 * min(1, h), 1.7);
+        leaf(lean * 0.25, -st * 0.58, -0.45, 4.2 * min(1, h), 1.6);
+        const bx = top[0] + 5.2, by = top[1] + 0.6;
+        const bell = (k: number): V2[] => [
+          [bx - 1.3 * k, by], [bx + 1.3 * k, by], [bx + 2.6 * k, by + 3.6 * k], [bx + 3.4 * k, by + 5.6 * k],
+          [bx + 2 * k, by + 5 * k], [bx + 0.8 * k, by + 5.8 * k], [bx - 0.6 * k, by + 5 * k], [bx - 1.9 * k, by + 5.8 * k],
+          [bx - 3 * k, by + 5 * k], [bx - 2.6 * k, by + 3.6 * k],
+        ];
+        poly(g, bell(1), 'ink');
+        const cy = by + 3.4;
+        poly(g, bell(1).map(([x, y]) => [bx + (x - bx) * 0.62, cy + (y - cy) * 0.62] as V2), fill);
+        // the side shoot with a bud
+        const sx = lean * 0.25 + (top[0] - lean * 0.25) * 0.7, sy = -st * 0.72;
+        line(g, sx, sy, sx - 3.2, sy - 2.4, 'ink', 0.6);
+        ell(g, sx - 3.5, sy - 3, 1.2, 1.7, 'ink', -0.5);
+        ell(g, sx - 3.5, sy - 3.1, 0.6, 1, fill, -0.5);
+      } else if (form === 'sprig') {
+        // a wild sprig: three thin branches, each tipped with a knot of tiny blossoms
+        stem(tx, -st, lean * 0.4, -st / 2, 0.7);
+        const tips: V2[] = [[tx, -st], [tx - 3.8, -st * 0.78], [tx + 3.4, -st * 0.66]];
+        line(g, lean * 0.2 + tx * 0.5, -st * 0.5, tips[1][0], tips[1][1], 'ink', 0.55);
+        line(g, lean * 0.3 + tx * 0.7, -st * 0.4, tips[2][0], tips[2][1], 'ink', 0.55);
+        leaf(lean * 0.05, -st * 0.2, PI + 0.6, 3.6, 1.3);
+        leaf(lean * 0.15, -st * 0.32, -0.6, 3.2, 1.2);
+        tips.forEach(([x, y], i) => {
+          const dots: V2[] = [[0, -1.3], [-1.3, 0.2], [1.3, 0.2], [0, 1.2]].slice(0, i ? 3 : 4) as V2[];
+          dots.forEach(([dx, dy]) => ell(g, x + dx, y + dy, 1.25, 1.25, 'ink'));
+          dots.forEach(([dx, dy]) => ell(g, x + dx, y + dy, 0.6, 0.6, i === 0 && red ? 'red' : 'paper'));
+        });
+      } else {
+        // a bud, still shut: a teardrop held in two sepals
+        stem(tx, -st, lean * 0.4, -st / 2);
+        leaf(lean * 0.1, -st * 0.35, PI + 0.5, 4.4 * min(1, h), 1.6);
+        const cy = -st - 2.6;
+        ell(g, tx, cy, 1.9, 3.1, 'ink');
+        ell(g, tx, cy - 0.3, 1.15, 2.3, fill);
+        poly(g, [[tx - 0.4, -st + 0.3], [tx - 2.6, cy + 0.2], [tx - 0.6, cy + 1.6]], 'ink');
+        poly(g, [[tx + 0.4, -st + 0.3], [tx + 2.6, cy + 0.2], [tx + 0.6, cy + 1.6]], 'ink');
       }
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU - PI / 2;
-        ell(g, tx + cos(a) * 3.3, -17 + sin(a) * 3.3, 1.9, 1.05, red ? 'red' : 'paper', a);
-      }
-      ell(g, tx, -17, 1.9, 1.9, 'ink');
-      ell(g, tx, -17, 1.3, 1.3, 'shade');
     });
   const reelSpr = (f: number) =>
     sprite('reel' + f, 22, 16, 9, 13, (g) => {
@@ -914,6 +992,75 @@ function garden(cv: HTMLCanvasElement) {
     }
   }
 
+  /* The flowers: scattered by a seeded draw, so they fall somewhere natural (never on a grid, a
+     few in little clumps) but the same width always grows the same meadow. A phone's address bar
+     sliding only deepens the ground, and the flowers keep their places. How many, and how far
+     apart, goes by the width and by whether the garden is a shallow strip or deep ground. */
+  function meadow(props: Ent[]): Ent[] {
+    type Fl = Ent & { k: number };
+    const R = rng(311 + W), at = (k: number) => round(W * k);
+    const deep = bandBot - bandTop > 90; // a phone or tablet held upright
+    const depth = deep ? 150 : 40; // nominal, for spacing (the real depth moves with the address bar)
+    const spots = clamp(round(W / (deep ? 48 : 95)), 3, deep ? 7 : 8);
+    const gap = deep ? 40 : 34;
+    const ky = (y: number) => (y - bandTop) / max(1, bandBot - bandTop);
+    // what the flowers keep clear of, in (x, k) with k down the ground from 0 to 1
+    // (x half-width, k half-depth in nominal units)
+    const keep: [number, number, number, number][] = props.map((e) => [e.x, ky(e.y), e.kind === 'books' ? 28 : e.kind === 'box' ? 30 : 14, 22]);
+    keep.push([at(0.36), 0.72, clamp(W * 0.05, 14, 26) + 14, 16]); // the puddle, wide and flat
+    keep.push([at(0.46), 0.58, 14, 14]); // where the reel starts
+    const out: Fl[] = [];
+    const room = (x: number, k: number, d: number, skip?: Fl) =>
+      x > 10 && x < W - 10 &&
+      keep.every(([px, pk, rx, rk]) => hypot((x - px) / rx, ((k - pk) * depth) / rk) > 1) &&
+      out.every((f) => f === skip || hypot(x - f.x, (k - f.k) * depth) > d);
+    // the kinds, dealt from a shuffled deck so neighbours differ
+    const deck: FlowerForm[] = ['daisy6', 'tulip', 'bell', 'daisy5', 'daisy8', 'sprig', 'tulip', 'daisy6'];
+    const shuffle = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    shuffle(deck);
+    // one flower to each stretch of the width and each band down the ground (so no side and no
+    // depth goes bare, yet nothing lines up). The stretches take their turn in a random order, and
+    // each picks, of the bands still free, the one with the most open ground around it (away from
+    // the props and the flowers already in); then a spot anywhere within that cell. A cell with no
+    // room, for the props, takes what room its stretch has, or goes without.
+    let reds = 0, n = 0;
+    const cw = (W - 20) / spots, free = [...Array(spots).keys()];
+    const openness = (x: number, k: number) => min(
+      ...keep.map(([px, pk, rx, rk]) => hypot((x - px) / rx, ((k - pk) * depth) / rk) * 20),
+      ...out.map((f) => hypot(x - f.x, (k - f.k) * depth)),
+      999,
+    );
+    for (const i of shuffle([...Array(spots).keys()])) {
+      const mid = 10 + cw * (i + 0.5);
+      let pick = 0, best = -1;
+      free.forEach((r, j) => { const o = openness(mid, 0.04 + ((r + 0.5) / spots) * 0.9) + R() * 12; if (o > best) { best = o; pick = j; } });
+      const row = free.splice(pick, 1)[0];
+      let x = 0, k = 0, ok = false;
+      for (let tries = 0; tries < 16 && !ok; tries++) {
+        x = round(10 + cw * (i + 0.1 + R() * 0.8));
+        k = 0.04 + (tries < 8 ? (row + 0.1 + R() * 0.8) / spots : R()) * 0.9;
+        ok = room(x, k, gap);
+      }
+      if (!ok) continue;
+      const form = deck[n++ % deck.length];
+      const red = (reds < spots * 0.4 && R() < 0.45) || (!reds && n === spots);
+      if (red) reds++;
+      const f = { kind: 'flower', x, k, y: 0, ph: R() * 6, sway: 0, red, form, h: [0.85, 1, 1, 1.15][floor(R() * 4)] } as Fl;
+      out.push(f);
+      // now and then a companion close by: a bud, a sprig, or a smaller one of its own kind
+      if (R() < 0.45) {
+        const side = R() < 0.5 ? -1 : 1;
+        const cx = round(x + side * (6 + R() * 5)), ck = clamp(k + (R() - 0.4) * (10 / depth), 0.03, 0.97);
+        if (room(cx, ck, 6, f) && out.every((o) => o === f || hypot(cx - o.x, (ck - o.k) * depth) > gap * 0.6)) {
+          const cf: FlowerForm = form === 'sprig' || R() < 0.5 ? 'bud' : R() < 0.35 ? 'sprig' : form;
+          out.push({ kind: 'flower', x: cx, k: ck, y: 0, ph: R() * 6, sway: 0, red: cf === 'bud' ? red : false, form: cf, h: 0.8 } as Fl);
+        }
+      }
+    }
+    // back to front, placed on the ground as it is now
+    return out.sort((a, b) => a.k - b.k).map(({ k, ...e }) => ({ ...e, y: round(lerp(bandTop, bandBot, k)) }));
+  }
+
   function layout() {
     const cw = frame.clientWidth, ch = frame.clientHeight;
     W = Math.ceil(cw / A);
@@ -936,20 +1083,9 @@ function garden(cv: HTMLCanvasElement) {
     const next: Ent[] = [
       { kind: 'books', x: at(0.12), y: fy(0.35), top: BOOK_TOP, by: null },
       { kind: 'box', x: at(W < 300 ? 0.78 : 0.68), y: fy(0.42), by: null },
-      { kind: 'flower', x: at(0.23), y: fy(0.12), ph: 0, sway: 0, red: true },
-      { kind: 'flower', x: at(0.57), y: fy(0.88), ph: 2, sway: 0 },
     ];
-    if (W > 300) {
-      next.push({ kind: 'inkwell', x: at(0.5), y: fy(0.28) });
-      next.push({ kind: 'flower', x: at(0.88), y: fy(0.2), ph: 4, sway: 0, red: true });
-      next.push({ kind: 'flower', x: at(0.92), y: fy(0.62), ph: 1, sway: 0 });
-    } else {
-      // a narrow garden (a phone) is mostly deep ground: keep its right side from going bare, with
-      // the inkwell down in front and flowers either side of the box
-      next.push({ kind: 'inkwell', x: at(0.8), y: fy(0.86) });
-      next.push({ kind: 'flower', x: at(0.93), y: fy(0.1), ph: 4, sway: 0, red: true });
-      next.push({ kind: 'flower', x: at(0.9), y: fy(0.6), ph: 1, sway: 0 });
-    }
+    if (W > 300) next.push({ kind: 'inkwell', x: at(0.5), y: fy(0.28) }); // not on a phone: too much in too little
+    next.push(...meadow(next));
     bakeGround();
     // the same props as before, only the ground deeper or shallower (a phone's address bar sliding
     // in or out): move them where they belong and keep them, so whoever is on them stays put
@@ -1756,7 +1892,7 @@ function garden(cv: HTMLCanvasElement) {
     if (ent) {
       if (ent.kind === 'flower') {
         ent.sway = 1.6;
-        for (let i = 0; i < 7; i++) motes.push({ x: ent.x + rand(-4, 4), y: ent.y - 17, vx: rand(-14, 14), vy: rand(-22, -6), g: 18, life: 0, max: rand(0.9, 1.6), tone: ent.red ? 'red' : 'ink' });
+        for (let i = 0; i < 7; i++) motes.push({ x: flowerHead(ent).x + rand(-4, 4), y: flowerHead(ent).y, vx: rand(-14, 14), vy: rand(-22, -6), g: 18, life: 0, max: rand(0.9, 1.6), tone: ent.red ? 'red' : 'ink' });
         return;
       }
       if (ent.kind === 'inkwell') {
@@ -1793,7 +1929,7 @@ function garden(cv: HTMLCanvasElement) {
     if (e.kind === 'books') return booksSpr();
     if (e.kind === 'box') return boxSpr('front');
     if (e.kind === 'inkwell') return inkwellSpr();
-    return flowerSpr(flowerLean(e, t), !!e.red);
+    return flowerSpr(flowerLean(e, t), !!e.red, e.form, e.h);
   }
   /** which way a flower leans right now (-1, 0, 1): the sprite and anything perched on it share this */
   function flowerLean(e: Ent, t: number) {
@@ -1801,7 +1937,11 @@ function garden(cv: HTMLCanvasElement) {
     return clamp(round(sw), -1, 1);
   }
   /** where a butterfly sits on a flower's head, following its sway (the head is lean * 2.4 off the stem) */
-  const flowerTop = (e: Ent, t: number) => ({ x: e.x + flowerLean(e, t) * 2.4, y: e.y - 22 });
+  const flowerHead = (e: Ent, t = 0) => {
+    const form = e.form || 'daisy6', [dx, dy] = FLOWER_HEAD[form];
+    return { x: e.x + flowerLean(e, t) * 2.4 + dx, y: e.y - FLOWER_STEM[form] * (e.h || 1) + dy };
+  };
+  const flowerTop = (e: Ent, t: number) => { const p = flowerHead(e, t); return { x: p.x, y: p.y - 5 }; };
   function blit(s: Sprite, x: number, y: number, flip = false) {
     if (!flip) ctx.drawImage(s.cv, round(x * RS - s.ox), round(y * RS - s.oy));
     else {
