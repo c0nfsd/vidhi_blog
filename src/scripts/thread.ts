@@ -10,8 +10,8 @@
  * The browser tells us late, and all at once, so rather than jump the thread eases down (or up)
  * over half a second, gently at both ends, thinning to a whisper while it travels and coming back
  * to full as it lands: you see it settle into place, not a line sweep across the garden. Its place in the
- * CSS is where the screen ends with the bar showing; it only ever travels down from there, over
- * the garden's open ground (CatPlayground).
+ * CSS is where the screen ends with the bar showing; it only ever travels down from there. The
+ * garden itself never moves: it's laid out for the whole ground, bar away (CatPlayground).
  */
 
 const NS = 'http://www.w3.org/2000/svg';

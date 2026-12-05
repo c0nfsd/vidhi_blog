@@ -610,9 +610,9 @@ let i = 0;
     }
     /* the panel as tall as the screen ever gets, so nothing below it can show while the address
        bar slides away. The line's place here is where the screen ends with the bar showing
-       (100svh), the same place the garden is laid out for (CatPlayground). With the bar away,
-       thread.ts lowers it to the bottom of the screen on a spring, over open ground, rather than
-       let it jump there late and all at once after a fast scroll, as tying it to 100dvh did */
+       (100svh). With the bar away, thread.ts eases it down to the bottom of the screen, rather
+       than let it jump there late and all at once after a fast scroll, as tying it to 100dvh did.
+       The garden under it never moves (CatPlayground) */
     .rail-pin {
       height: 100lvh;
     }

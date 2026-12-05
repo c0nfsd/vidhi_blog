@@ -82,11 +82,14 @@ const { inRail = false } = Astro.props;
        slid away), and the blue line sits where the screen ends right now, with ground below it.
        While the bar is sliding the browser still reports the old height, so for a moment the
        line is a little high; what shows beneath it then is more ground, never a blank strip.
-       The scene itself is laid out for the line at its highest (the bar showing: 100svh), never
-       where it is right now: so the line moving, late and all at once after a fast scroll on a
-       phone, shifts nothing. With the bar away, what opens up below is only more ground. */
+       The scene itself is laid out once, for the whole of that ground (the bar away, which is how
+       it's seen nearly all the time: scrolling down to the Contents hides it), never for where
+       the screen ends right now: so the bar sliding, reported late and all at once after a fast
+       scroll, shifts nothing. While the bar shows, it simply covers the scene's bottom edge, like
+       a frame cropping a landscape. (Laid out for the bar showing instead, the scene was crammed
+       into a band at the top with empty ground below it whenever the bar was away.) */
     .playground.in-rail {
-      --ground-under: calc(26px + 100lvh - 100svh);
+      --ground-under: 26px;
       flex: 1 1 auto;
       display: flex;
       flex-direction: column;
