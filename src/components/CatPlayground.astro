@@ -52,14 +52,14 @@ const { inRail = false } = Astro.props;
       height: 204px;
     }
   }
-  /* how much of the garden lies below the blue line (only on a phone, see below): the cats keep
-     above it. Measured by playground.ts */
+  /* how much of the garden can lie below the blue line (only on a phone, see below): the cats,
+     the flowers and the props all keep above it. Measured by playground.ts */
   .playground-under {
     position: absolute;
     left: 0;
     top: 0;
     width: 0;
-    height: var(--under, 0px);
+    height: var(--ground-under, 0px);
     visibility: hidden;
     pointer-events: none;
   }
@@ -81,9 +81,12 @@ const { inRail = false } = Astro.props;
     /* The garden runs on down to the very bottom of the tallest the screen gets (the address bar
        slid away), and the blue line sits where the screen ends right now, with ground below it.
        While the bar is sliding the browser still reports the old height, so for a moment the
-       line is a little high; what shows beneath it then is more ground, never a blank strip. */
+       line is a little high; what shows beneath it then is more ground, never a blank strip.
+       The scene itself is laid out for the line at its highest (the bar showing: 100svh), never
+       where it is right now: so the line moving, late and all at once after a fast scroll on a
+       phone, shifts nothing. With the bar away, what opens up below is only more ground. */
     .playground.in-rail {
-      --under: calc(26px + 100lvh - 100dvh);
+      --ground-under: calc(26px + 100lvh - 100svh);
       flex: 1 1 auto;
       display: flex;
       flex-direction: column;

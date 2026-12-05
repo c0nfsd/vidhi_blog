@@ -2178,16 +2178,17 @@ function garden(cv: HTMLCanvasElement) {
       if (visible) start();
       return;
     }
-    // the width, or the height (or the line's place) by a step or more: a phone's garden grows
-    // into the room it's given, and its line moves as the address bar comes and goes
+    // the width, or the height (or the room kept below the line) by a step or more: a turn of the
+    // screen, a resized window. Not the address bar coming and going while you scroll: the garden
+    // is laid out for the line at its highest, so that changes nothing here (CatPlayground.astro)
     if (frame.clientWidth === lastW && abs(frame.clientHeight - lastH) < A && abs(underPx() - lastU) < A) return;
     lastW = frame.clientWidth;
     lastH = frame.clientHeight;
     lastU = underPx();
     const oldW = W, oldTop = bandTop, oldBot = bandBot;
     if (layout()) {
-      // only the height changed: everything keeps doing what it was doing, carried along with the
-      // ground as it stretches (the props have just moved the same way)
+      // only the height changed (a window resized): everything keeps doing what it was doing,
+      // carried along with the ground as it stretches (the props have just moved the same way)
       const to = (y: number) => bandTop + ((y - oldTop) / max(1, oldBot - oldTop)) * (bandBot - bandTop);
       const move = (s: Step | null) => { if (s?.go) s.go = [s.go[0], to(s.go[1])]; };
       for (const c of cats) {
