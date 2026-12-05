@@ -943,6 +943,12 @@ function garden(cv: HTMLCanvasElement) {
       next.push({ kind: 'inkwell', x: at(0.5), y: fy(0.28) });
       next.push({ kind: 'flower', x: at(0.88), y: fy(0.2), ph: 4, sway: 0, red: true });
       next.push({ kind: 'flower', x: at(0.92), y: fy(0.62), ph: 1, sway: 0 });
+    } else {
+      // a narrow garden (a phone) is mostly deep ground: keep its right side from going bare, with
+      // the inkwell down in front and flowers either side of the box
+      next.push({ kind: 'inkwell', x: at(0.8), y: fy(0.86) });
+      next.push({ kind: 'flower', x: at(0.93), y: fy(0.1), ph: 4, sway: 0, red: true });
+      next.push({ kind: 'flower', x: at(0.9), y: fy(0.6), ph: 1, sway: 0 });
     }
     bakeGround();
     // the same props as before, only the ground deeper or shallower (a phone's address bar sliding
