@@ -47,9 +47,13 @@ function thread(rail: HTMLElement, host: HTMLElement) {
   /** how far down the line belongs right now: to the bottom of the screen as it is (innerHeight
    * follows the address bar), never past the panel's own bottom. offsetTop is the line's place in
    * the CSS, in the panel (it leaves out our own transform) */
+  // how far down the panel's content reaches: on a phone the garden's ground hangs on below the
+  // panel itself, to the bottom of the tallest the screen gets (ContentsRail, CatPlayground)
+  const ground = pin.querySelector<HTMLElement>('.playground');
+  const floor = () => Math.max(pin.clientHeight, ground ? ground.offsetTop + ground.offsetHeight : 0);
   const drop = () => {
     const top = host.offsetTop;
-    return Math.max(0, Math.min(pin.clientHeight - GAP - top, innerHeight - GAP - top));
+    return Math.max(0, Math.min(floor() - GAP - top, innerHeight - GAP - top));
   };
   /** how far the panel has been nudged up, at the very end of the row (rail.ts): the line goes
    * down with it at once, no glide, so it stays on the screen's bottom edge */
@@ -75,7 +79,7 @@ function thread(rail: HTMLElement, host: HTMLElement) {
     end.style.opacity = x > 1 ? '1' : '0';
     // the drop: carried down (or up) whole, and faint while it's on its way (the dip is level at
     // both ends of the trip, so it never snaps)
-    const at = Math.min(Math.max(0, pin.clientHeight - GAP - host.offsetTop), Y + nudge());
+    const at = Math.min(Math.max(0, floor() - GAP - host.offsetTop), Y + nudge());
     host.style.transform = at > 0.05 ? `translateY(${at.toFixed(2)}px)` : '';
     const dip = trip < 1 ? Math.sin(Math.PI * trip) ** 2 * Math.min(1, Math.abs(aim - from) / 24) : 0;
     host.style.opacity = dip > 0.005 ? (1 - 0.78 * dip).toFixed(3) : '';

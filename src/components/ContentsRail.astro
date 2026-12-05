@@ -608,16 +608,27 @@ let i = 0;
       margin-block: auto;
       padding-block: clamp(14px, 3svh, 32px) 18px;
     }
-    /* the panel as tall as the screen ever gets, so nothing below it can show while the address
-       bar slides away. The line's place here is where the screen ends with the bar showing
-       (100svh). With the bar away, thread.ts eases it down to the bottom of the screen, rather
-       than let it jump there late and all at once after a fast scroll, as tying it to 100dvh did.
-       The garden under it never moves (CatPlayground) */
+    /* The panel is as tall as the screen with the address bar showing (100svh), and the garden's
+       ground hangs on below it, down to the bottom of the tallest the screen gets (100lvh), so
+       nothing blank shows while the bar slides away. Only the panel counts toward the page's
+       length: the ground below it is clipped at the end of the section (.rail, below), not
+       scrolled to. That matters at the end of the row. A panel as tall as the bar-away screen
+       had to be pushed up whole when Safari brought its toolbar back at the bottom of the page
+       (the page must end at the toolbar's edge); this one already ends there, so nothing moves.
+       (Laid out the same as before: the row gets the same room, the garden the same height.)
+       The line's place is where the screen ends with the bar showing; with the bar away,
+       thread.ts eases it down to the bottom of the screen, over the hanging ground, rather than
+       let it jump there late and all at once. The garden itself never moves (CatPlayground). */
+    .rail {
+      overflow-y: clip;
+    }
     .rail-pin {
-      height: 100lvh;
+      height: 100svh;
+      overflow: visible;
+      overflow-x: clip; /* still clipped sideways (see above); the ground may hang below */
     }
     .rail-progress {
-      margin: calc(-32px - (100lvh - 100svh)) var(--gutter) calc(20px + (100lvh - 100svh));
+      margin: calc(-32px - (100lvh - 100svh)) var(--gutter) 20px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

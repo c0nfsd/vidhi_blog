@@ -32,12 +32,11 @@ if (rail && track) {
 
   function measure() {
     travel = Math.max(0, track!.scrollWidth - innerWidth);
-    // One screen as it is now, plus the travel: the page ends the moment the row does. On a phone
-    // the pinned panel reaches under the address bar (as tall as the screen ever gets); sized by
-    // the panel, the page had that much more to scroll after the last card while the bar showed,
-    // and all it did was nudge the panel up. Sized by the screen, that same nudge happens during
-    // the row's last stretch instead, so the end of the row is the end of the page. (Re-measured
-    // as the bar comes and goes; the row's travel, and so the scroll it ends at, never changes.)
+    // One screen as it is now, plus the travel: the page ends the moment the row does, whether a
+    // phone's address bar is showing or not (re-measured as it comes and goes; the row's travel,
+    // and so the scroll it ends at, never changes). On a phone the panel is as tall as the screen
+    // with the bar showing, so it stays pinned right to the end either way, and nothing moves when
+    // Safari brings its toolbar back at the bottom of the page (ContentsRail.astro).
     rail!.style.height = `${innerHeight + travel}px`;
     // The thread runs from the first card to the last.
     const cards = [...track!.querySelectorAll<HTMLElement>('.rail-card:not(.is-out)')];
