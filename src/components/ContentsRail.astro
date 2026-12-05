@@ -609,12 +609,15 @@ let i = 0;
       padding-block: clamp(14px, 3svh, 32px) 18px;
     }
     /* the panel as tall as the screen ever gets, so nothing below it can show while the address
-       bar slides away; the line sits where the screen ends now, over the garden's ground */
+       bar slides away. The line sits where the screen ends with the bar showing (100svh), and
+       stays there: tied to the screen as it is right now (100dvh) it jumped, late and all at
+       once, after a fast scroll. With the bar away, there's just more of the garden's ground
+       below it (the garden is laid out for the same place, CatPlayground) */
     .rail-pin {
       height: 100lvh;
     }
     .rail-progress {
-      margin: calc(-32px - (100lvh - 100dvh)) var(--gutter) calc(20px + (100lvh - 100dvh));
+      margin: calc(-32px - (100lvh - 100svh)) var(--gutter) calc(20px + (100lvh - 100svh));
     }
   }
   @media (prefers-reduced-motion: reduce) {
