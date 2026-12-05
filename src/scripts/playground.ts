@@ -449,6 +449,8 @@ function garden(cv: HTMLCanvasElement) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canHover = matchMedia('(hover: hover)').matches;
 
+  // the screens where the Contents garden is deep ground (see CatPlayground.astro)
+  const DEEP = matchMedia('(max-width: 1100px) and (orientation: portrait)');
   const A = 2; // css px per world unit
   let W = 0, H = 0, HY = 0; // world size, horizon
   const SKY = 12; // open sky along the top (where the bird flies), above the hills
@@ -996,28 +998,39 @@ function garden(cv: HTMLCanvasElement) {
      few in little clumps) but the same width always grows the same meadow. A phone's address bar
      sliding only deepens the ground, and the flowers keep their places. How many, and how far
      apart, goes by the width and by whether the garden is a shallow strip or deep ground. */
-  function meadow(props: Ent[]): Ent[] {
+  function meadow(props: [Ent, number][]): Ent[] {
     type Fl = Ent & { k: number };
     const R = rng(311 + W), at = (k: number) => round(W * k);
-    const deep = bandBot - bandTop > 90; // a phone or tablet held upright
+    // a phone or tablet held upright, where the garden is deep ground. Read from the screen's
+    // shape, not the garden's measured depth: that settles late on a real phone and moves with the
+    // address bar, and the meadow must not be replanted (nor the cats moved) while you scroll
+    const deep = DEEP.matches && !!frame.closest('.in-rail');
     const depth = deep ? 150 : 40; // nominal, for spacing (the real depth moves with the address bar)
     const spots = clamp(round(W / (deep ? 48 : 95)), 3, deep ? 7 : 8);
     const gap = deep ? 40 : 34;
-    const ky = (y: number) => (y - bandTop) / max(1, bandBot - bandTop);
-    // what the flowers keep clear of, in (x, k) with k down the ground from 0 to 1
-    // (x half-width, k half-depth in nominal units)
-    const keep: [number, number, number, number][] = props.map((e) => [e.x, ky(e.y), e.kind === 'books' ? 28 : e.kind === 'box' ? 30 : 14, 22]);
-    keep.push([at(0.36), 0.72, clamp(W * 0.05, 14, 26) + 14, 16]); // the puddle, wide and flat
-    keep.push([at(0.46), 0.58, 14, 14]); // where the reel starts
+    // what the flowers keep clear of, in (x, k) with k down the ground from 0 to 1: x half-width,
+    // then how far behind and in front (nominal units). The books and the box stand tall, so a
+    // flower just behind one would poke up out of it: they want far more room behind than in front
+    // (from the props' k, never their y on screen, which shifts with the depth and would replant)
+    const keep: [number, number, number, number, number][] = props.map(([e, k]) => {
+      const tall = e.kind === 'books' || e.kind === 'box';
+      return [e.x, k, e.kind === 'books' ? 30 : e.kind === 'box' ? 34 : 16, tall ? 52 : 30, tall ? 18 : 12];
+    });
+    keep.push([at(0.36), 0.72, clamp(W * 0.05, 14, 26) + 14, 16, 16]); // the puddle, wide and flat
+    keep.push([at(0.46), 0.58, 14, 14, 14]); // where the reel starts
+    const clearOf = ([px, pk, rx, back, front]: number[], x: number, k: number) =>
+      hypot((x - px) / rx, ((k - pk) * depth) / (k < pk ? back : front));
     const out: Fl[] = [];
     const room = (x: number, k: number, d: number, skip?: Fl) =>
       x > 10 && x < W - 10 &&
-      keep.every(([px, pk, rx, rk]) => hypot((x - px) / rx, ((k - pk) * depth) / rk) > 1) &&
+      keep.every((p) => clearOf(p, x, k) > 1) &&
       out.every((f) => f === skip || hypot(x - f.x, (k - f.k) * depth) > d);
-    // the kinds, dealt from a shuffled deck so neighbours differ
-    const deck: FlowerForm[] = ['daisy6', 'tulip', 'bell', 'daisy5', 'daisy8', 'sprig', 'tulip', 'daisy6'];
+    // the kinds, dealt round the families (a daisy, a tulip, a bell, a sprig, in a shuffled order,
+    // then round again) so even a phone's four flowers are four different kinds
     const shuffle = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    shuffle(deck);
+    const daisies = shuffle<FlowerForm>(['daisy5', 'daisy6', 'daisy8']);
+    const deck: FlowerForm[] = [];
+    for (let round = 0; round < 3; round++) deck.push(...shuffle<FlowerForm>([daisies[round], 'tulip', 'bell', 'sprig']));
     // one flower to each stretch of the width and each band down the ground (so no side and no
     // depth goes bare, yet nothing lines up). The stretches take their turn in a random order, and
     // each picks, of the bands still free, the one with the most open ground around it (away from
@@ -1026,7 +1039,7 @@ function garden(cv: HTMLCanvasElement) {
     let reds = 0, n = 0;
     const cw = (W - 20) / spots, free = [...Array(spots).keys()];
     const openness = (x: number, k: number) => min(
-      ...keep.map(([px, pk, rx, rk]) => hypot((x - px) / rx, ((k - pk) * depth) / rk) * 20),
+      ...keep.map((p) => clearOf(p, x, k) * 20),
       ...out.map((f) => hypot(x - f.x, (k - f.k) * depth)),
       999,
     );
@@ -1047,12 +1060,13 @@ function garden(cv: HTMLCanvasElement) {
       if (red) reds++;
       const f = { kind: 'flower', x, k, y: 0, ph: R() * 6, sway: 0, red, form, h: [0.85, 1, 1, 1.15][floor(R() * 4)] } as Fl;
       out.push(f);
-      // now and then a companion close by: a bud, a sprig, or a smaller one of its own kind
-      if (R() < 0.45) {
+      // now and then something small close by: a bud, or a little sprig (never a second big
+      // flower: two heads side by side read as clutter)
+      if (R() < 0.35) {
         const side = R() < 0.5 ? -1 : 1;
         const cx = round(x + side * (6 + R() * 5)), ck = clamp(k + (R() - 0.4) * (10 / depth), 0.03, 0.97);
         if (room(cx, ck, 6, f) && out.every((o) => o === f || hypot(cx - o.x, (ck - o.k) * depth) > gap * 0.6)) {
-          const cf: FlowerForm = form === 'sprig' || R() < 0.5 ? 'bud' : R() < 0.35 ? 'sprig' : form;
+          const cf: FlowerForm = form === 'sprig' || R() < 0.7 ? 'bud' : 'sprig';
           out.push({ kind: 'flower', x: cx, k: ck, y: 0, ph: R() * 6, sway: 0, red: cf === 'bud' ? red : false, form: cf, h: 0.8 } as Fl);
         }
       }
@@ -1080,12 +1094,15 @@ function garden(cv: HTMLCanvasElement) {
     const at = (k: number) => round(W * k);
     const fy = (k: number) => round(lerp(bandTop, bandBot, k));
     puddle = { x: at(0.36), y: fy(0.72), r: clamp(W * 0.05, 14, 26) };
-    const next: Ent[] = [
-      { kind: 'books', x: at(0.12), y: fy(0.35), top: BOOK_TOP, by: null },
-      { kind: 'box', x: at(W < 300 ? 0.78 : 0.68), y: fy(0.42), by: null },
+    // where the props stand, k down the ground from 0 to 1
+    const stands: [Ent, number][] = [
+      [{ kind: 'books', x: at(0.12), y: 0, top: BOOK_TOP, by: null }, 0.35],
+      [{ kind: 'box', x: at(W < 300 ? 0.78 : 0.68), y: 0, by: null }, 0.42],
     ];
-    if (W > 300) next.push({ kind: 'inkwell', x: at(0.5), y: fy(0.28) }); // not on a phone: too much in too little
-    next.push(...meadow(next));
+    if (W > 300) stands.push([{ kind: 'inkwell', x: at(0.5), y: 0 }, 0.28]); // not on a phone: too much in too little
+    stands.forEach(([e, k]) => (e.y = fy(k)));
+    const next: Ent[] = stands.map(([e]) => e);
+    next.push(...meadow(stands));
     bakeGround();
     // the same props as before, only the ground deeper or shallower (a phone's address bar sliding
     // in or out): move them where they belong and keep them, so whoever is on them stays put
