@@ -7,10 +7,11 @@
  * of the way. Drawn in SVG, in the site's own colours.
  *
  * On a phone it also keeps to the bottom of the screen as the address bar slides away and back.
- * The browser tells us late, and all at once, so rather than jump the thread is lowered (or
- * raised) on a spring, like a thread let down by its ends: the middle trails, bowing a little,
- * then it settles. Its place in the CSS is where the screen ends with the bar showing; it only
- * ever travels down from there, over the garden's open ground (CatPlayground).
+ * The browser tells us late, and all at once, so rather than jump the thread eases down (or up)
+ * over half a second, gently at both ends, thinning to a whisper while it travels and coming back
+ * to full as it lands: you see it settle into place, not a line sweep across the garden. Its place in the
+ * CSS is where the screen ends with the bar showing; it only ever travels down from there, over
+ * the garden's open ground (CatPlayground).
  */
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -36,8 +37,11 @@ function thread(rail: HTMLElement, host: HTMLElement) {
 
   let W = 0;
   let X = 0, V = 0, lift = 0, phase = 0;
-  // the drop: how far below its place in the CSS the line sits now, and how fast it's moving
-  let Y = 0, VY = 0;
+  // the drop: how far below its place in the CSS the line sits now; and the trip it's on, from
+  // where to where, and how far along (0 to 1)
+  let Y = 0, aim = 0, from = 0, trip = 1;
+  const TRIP = 0.55; // seconds
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const pin = host.parentElement!;
   const GAP = 32; // the strip (12px, line at 6) plus the 20px the line keeps above the screen's edge
   /** how far down the line belongs right now: to the bottom of the screen as it is (innerHeight
@@ -52,42 +56,36 @@ function thread(rail: HTMLElement, host: HTMLElement) {
 
   function draw() {
     const x = Math.max(0, Math.min(W, X));
-    // while it's being lowered (or raised) the middle trails the ends: a shallow bow
-    const bow = Math.max(-5, Math.min(5, -VY * 0.014));
-    const sag = (at: number) => (Math.abs(bow) < 0.05 || !W ? 0 : bow * Math.sin((Math.PI * at) / W));
-    const y = (at: number, up = 0) => (LINE + sag(at) - up).toFixed(2);
     let d = `M 0 ${LINE}`;
     if (lift > 0.05) {
       const back = Math.min(x, 120);
-      for (let at = 16; at < x - back; at += 16) d += ` L ${at.toFixed(1)} ${y(at)}`;
-      d += ` L ${(x - back).toFixed(1)} ${y(x - back)}`;
+      d += ` L ${(x - back).toFixed(1)} ${LINE}`;
       const dir = V >= 0 ? 1 : -1;
       for (let s = back; s >= 0; s -= 4) {
         const env = Math.exp(-s / 40) * (s / (s + 8));
-        d += ` L ${(x - s).toFixed(1)} ${y(x - s, lift * env * Math.sin(s / 13 - phase * dir))}`;
+        d += ` L ${(x - s).toFixed(1)} ${(LINE - lift * env * Math.sin(s / 13 - phase * dir)).toFixed(2)}`;
       }
-    } else {
-      if (Math.abs(bow) >= 0.05) for (let at = 16; at < x; at += 16) d += ` L ${at.toFixed(1)} ${y(at)}`;
-      d += ` L ${x.toFixed(1)} ${y(x)}`;
-    }
+    } else d += ` L ${x.toFixed(1)} ${LINE}`;
     line.setAttribute('d', d);
-    let g = `M 0 ${LINE}`;
-    if (Math.abs(bow) >= 0.05) for (let at = 16; at < W; at += 16) g += ` L ${at} ${y(at)}`;
-    guide.setAttribute('d', g + ` L ${W} ${LINE}`);
     end.setAttribute('cx', x.toFixed(1));
-    end.setAttribute('cy', y(x));
+    end.setAttribute('cy', String(LINE));
     end.style.opacity = x > 1 ? '1' : '0';
+    // the drop: carried down (or up) whole, and faint while it's on its way (the dip is level at
+    // both ends of the trip, so it never snaps)
     host.style.transform = Y > 0.05 ? `translateY(${Y.toFixed(2)}px)` : '';
+    const dip = trip < 1 ? Math.sin(Math.PI * trip) ** 2 * Math.min(1, Math.abs(aim - from) / 24) : 0;
+    host.style.opacity = dip > 0.005 ? (1 - 0.78 * dip).toFixed(3) : '';
   }
 
   function measure() {
     W = host.clientWidth;
     svg.setAttribute('width', String(W));
     svg.setAttribute('height', String(LINE * 2));
+    guide.setAttribute('d', `M 0 ${LINE} H ${W}`);
     X = progress() * W;
     V = 0;
-    Y = drop();
-    VY = 0;
+    Y = aim = from = drop();
+    trip = 1;
     draw();
   }
 
@@ -96,13 +94,12 @@ function thread(rail: HTMLElement, host: HTMLElement) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     const target = progress() * W, ty = drop();
+    if (Math.abs(ty - aim) > 0.5) { from = Y; aim = ty; trip = 0; } // a new trip, from wherever it is
     if (still.matches) {
-      X = target; V = 0; lift = 0; Y = ty; VY = 0;
+      X = target; V = 0; lift = 0; Y = aim = from = ty; trip = 1;
     } else {
-      // lowered on a spring a little looser than the row's: a soft glide, the faintest bounce
-      const ky = 90, cy = 2 * Math.sqrt(ky) * 0.74;
-      VY += ((ty - Y) * ky - VY * cy) * dt;
-      Y += VY * dt;
+      trip = Math.min(1, trip + dt / TRIP);
+      Y = from + (aim - from) * ease(trip);
       // a soft spring: trails a touch, settles with the slightest overshoot
       const k = 160, c = 2 * Math.sqrt(k) * 0.7;
       V += ((target - X) * k - V * c) * dt;
@@ -111,8 +108,8 @@ function thread(rail: HTMLElement, host: HTMLElement) {
       phase += dt * (4 + Math.abs(V) * 0.02);
     }
     draw();
-    if (Math.abs(target - X) < 0.05 && Math.abs(V) < 0.5 && lift < 0.05 && Math.abs(ty - Y) < 0.1 && Math.abs(VY) < 0.5) {
-      X = target; V = 0; lift = 0; Y = ty; VY = 0; draw(); last = 0;
+    if (Math.abs(target - X) < 0.05 && Math.abs(V) < 0.5 && lift < 0.05 && trip >= 1) {
+      X = target; V = 0; lift = 0; Y = aim; draw(); last = 0;
       return;
     }
     if (visible) raf = requestAnimationFrame(frame);
