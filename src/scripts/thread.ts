@@ -51,6 +51,9 @@ function thread(rail: HTMLElement, host: HTMLElement) {
     const top = host.offsetTop;
     return Math.max(0, Math.min(pin.clientHeight - GAP - top, innerHeight - GAP - top));
   };
+  /** how far the panel has been nudged up, at the very end of the row (rail.ts): the line goes
+   * down with it at once, no glide, so it stays on the screen's bottom edge */
+  const nudge = () => Math.max(0, -pin.getBoundingClientRect().top);
   let last = 0, raf = 0, visible = false;
   const progress = () => Number(rail.style.getPropertyValue('--p')) || 0;
 
@@ -72,7 +75,8 @@ function thread(rail: HTMLElement, host: HTMLElement) {
     end.style.opacity = x > 1 ? '1' : '0';
     // the drop: carried down (or up) whole, and faint while it's on its way (the dip is level at
     // both ends of the trip, so it never snaps)
-    host.style.transform = Y > 0.05 ? `translateY(${Y.toFixed(2)}px)` : '';
+    const at = Math.min(Math.max(0, pin.clientHeight - GAP - host.offsetTop), Y + nudge());
+    host.style.transform = at > 0.05 ? `translateY(${at.toFixed(2)}px)` : '';
     const dip = trip < 1 ? Math.sin(Math.PI * trip) ** 2 * Math.min(1, Math.abs(aim - from) / 24) : 0;
     host.style.opacity = dip > 0.005 ? (1 - 0.78 * dip).toFixed(3) : '';
   }

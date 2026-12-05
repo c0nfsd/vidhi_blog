@@ -32,10 +32,13 @@ if (rail && track) {
 
   function measure() {
     travel = Math.max(0, track!.scrollWidth - innerWidth);
-    // the pinned panel can be a little taller than the window (on a phone it reaches under the
-    // address bar): the row has its whole travel before the panel moves on
-    const pin = rail!.querySelector<HTMLElement>('.rail-pin');
-    rail!.style.height = `${Math.max(innerHeight, pin?.offsetHeight ?? 0) + travel}px`;
+    // One screen as it is now, plus the travel: the page ends the moment the row does. On a phone
+    // the pinned panel reaches under the address bar (as tall as the screen ever gets); sized by
+    // the panel, the page had that much more to scroll after the last card while the bar showed,
+    // and all it did was nudge the panel up. Sized by the screen, that same nudge happens during
+    // the row's last stretch instead, so the end of the row is the end of the page. (Re-measured
+    // as the bar comes and goes; the row's travel, and so the scroll it ends at, never changes.)
+    rail!.style.height = `${innerHeight + travel}px`;
     // The thread runs from the first card to the last.
     const cards = [...track!.querySelectorAll<HTMLElement>('.rail-card:not(.is-out)')];
     if (cards.length) {
